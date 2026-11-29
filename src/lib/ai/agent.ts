@@ -2,6 +2,7 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import { buildItinerary } from './itinerary';
 import { generateAIWithTools, isAIConfigured } from './provider';
+import type { PlaceRankingContext } from './ranking';
 import { TRIP_AGENT_SYSTEM_PROMPT, buildTripAgentPrompt } from './prompts';
 import {
   aiCabinClassSchema,
@@ -42,6 +43,7 @@ export interface AgentDependencies {
   convertCurrency: typeof convertCurrency;
   buildItinerary: typeof buildItinerary;
   generateWithTools: typeof generateAIWithTools;
+  rankingContext?: PlaceRankingContext;
 }
 
 export const DEFAULT_AGENT_DEPENDENCIES: AgentDependencies = {
@@ -151,7 +153,12 @@ export function createAgentToolSet(dependencies: AgentDependencies) {
         limit: z.number().int().min(1).max(30).optional(),
       }),
       execute: async ({ query, limit }) =>
-        safeTool('places', () => dependencies.findPlaces(query, { limit: limit ?? 8 })),
+        safeTool('places', () =>
+          dependencies.findPlaces(query, {
+            limit: limit ?? 8,
+            rankingContext: dependencies.rankingContext,
+          })
+        ),
     }),
     get_weather: tool({
       description: 'Get current weather context for the destination.',
@@ -272,7 +279,12 @@ export class TripPlanningAgent {
     const currency = input.currency ?? 'INR';
     const from = input.from_location;
     const tasks: Record<string, Promise<AIToolResult<unknown>>> = {
-      places: safeTool('places', () => this.dependencies.findPlaces(input.destination, { limit: 8 })),
+      places: safeTool('places', () =>
+        this.dependencies.findPlaces(input.destination, {
+          limit: 8,
+          rankingContext: this.dependencies.rankingContext,
+        })
+      ),
       weather: safeTool('weather', () =>
         this.dependencies.getWeather(input.destination, input.travel_date ?? input.startDate)
       ),

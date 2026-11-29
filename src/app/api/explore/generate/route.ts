@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { recordPlaceInteraction } from '@/lib/ai/persistence';
 import { safeErrorMessage } from '@/lib/ai/provider';
 import { createRateLimiter } from '@/lib/ai/rate-limit';
 import { placeCategorySchema } from '@/lib/ai/schemas';
 import { getOrCreateCategoryPlaces } from '@/lib/ai/tools/explore';
+import { authenticateUser } from '@/middleware/auth';
 
 const generatePlacesRequestSchema = z.object({
   category: placeCategorySchema,
@@ -36,7 +38,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await getOrCreateCategoryPlaces(parsed.data.category);
+    const auth = await authenticateUser(request);
+    const rankingContext = {
+      userId: auth.user?.userId,
+      travelDate: new Date().toISOString().slice(0, 10),
+    };
+    const result = await getOrCreateCategoryPlaces(parsed.data.category, rankingContext);
+
+    if (auth.authenticated && auth.user) {
+      void recordPlaceInteraction({
+        userId: auth.user.userId,
+        placeName: parsed.data.category,
+        interactionType: 'generate',
+        metadata: { category: parsed.data.category, cached: result.cached },
+      }).catch((error) => console.error('[explore.generate] Interaction log failed:', error));
+    }
 
     if (result.error && !result.data.length) {
       return NextResponse.json(

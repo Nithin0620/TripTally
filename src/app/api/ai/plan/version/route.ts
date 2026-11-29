@@ -11,10 +11,23 @@ import {
   createOwnedAIPlan,
   getOwnedAIPlan,
 } from '@/lib/ai/persistence';
+import { createRateLimiter } from '@/lib/ai/rate-limit';
 import { safeErrorMessage } from '@/lib/ai/provider';
 import { saveVersionRequestSchema } from '@/lib/ai/schemas';
 
+const rateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 10,
+  message: 'Too many version requests. Please try again in a moment.',
+  keyPrefix: 'ai.plan.version',
+});
+
 export async function POST(request: NextRequest) {
+  const rateLimitResponse = rateLimiter(request);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   try {
     const auth = await authenticateUser(request);
     if (!auth.authenticated || !auth.user) {

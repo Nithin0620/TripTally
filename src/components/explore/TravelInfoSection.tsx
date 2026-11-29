@@ -1,18 +1,22 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Calendar, Banknote, Clock } from 'lucide-react';
+import { Calendar, Banknote, Clock, Leaf, Star } from 'lucide-react';
 
 interface TravelInfoSectionProps {
   budget: string;
   duration: string;
   bestTime: string;
+  sustainabilityScore?: number | null;
+  seasonScore?: number | null;
 }
 
 export default function TravelInfoSection({
   budget,
   duration,
   bestTime,
+  sustainabilityScore,
+  seasonScore,
 }: TravelInfoSectionProps) {
   const infoItems = [
     {
@@ -37,6 +41,26 @@ export default function TravelInfoSection({
       borderColor: 'border-blue-500/30',
     },
   ];
+
+  if (sustainabilityScore != null) {
+    infoItems.push({
+      icon: Leaf,
+      label: 'Sustainability Score',
+      value: `${Math.round(sustainabilityScore)}/100`,
+      color: 'from-emerald-500/20 to-emerald-500/5',
+      borderColor: 'border-emerald-500/30',
+    });
+  }
+
+  if (seasonScore != null) {
+    infoItems.push({
+      icon: Star,
+      label: 'Season Fit',
+      value: `${Math.round(seasonScore)}/100`,
+      color: 'from-amber-500/20 to-amber-500/5',
+      borderColor: 'border-amber-500/30',
+    });
+  }
 
   const containerVariants = {
     hidden: { opacity: 0 },

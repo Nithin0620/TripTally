@@ -2,10 +2,21 @@ import { z } from 'zod';
 
 export const aiCurrencySchema = z.enum(['INR', 'USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY']);
 export const aiCabinClassSchema = z.enum(['economy', 'premium_economy', 'business', 'first']);
+export const placeInteractionTypeSchema = z.enum(['view', 'save', 'search', 'generate']);
 
 export type AICurrency = z.infer<typeof aiCurrencySchema>;
 export type AICabinClass = z.infer<typeof aiCabinClassSchema>;
+export type PlaceInteractionType = z.infer<typeof placeInteractionTypeSchema>;
 export const placeCategorySchema = z.enum(['Beaches', 'Mountains', 'Cities', 'Spiritual', 'Luxury']);
+
+export const travelStyleProfileSchema = z.object({
+  vibes: z.array(z.string().trim().min(1)).min(1).max(10),
+  interests: z.array(z.string().trim().min(1)).max(20).default([]),
+  budget: z.string().trim().max(120).optional(),
+  notes: z.string().trim().max(1000).optional(),
+});
+
+export type TravelStyleProfileInput = z.infer<typeof travelStyleProfileSchema>;
 
 export const planRequestSchema = z.object({
   from_location: z.string().trim().min(1).optional(),

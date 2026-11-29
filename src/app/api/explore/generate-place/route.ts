@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { recordPlaceInteraction } from '@/lib/ai/persistence';
 import { safeErrorMessage } from '@/lib/ai/provider';
 import { createRateLimiter } from '@/lib/ai/rate-limit';
 import { getOrCreatePlaceGuide } from '@/lib/ai/tools/explore';
+import { authenticateUser } from '@/middleware/auth';
 
 const generatePlaceRequestSchema = z.object({
   placeName: z.string().trim().min(1).max(120),
@@ -37,6 +39,18 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await getOrCreatePlaceGuide(parsed.data.placeName);
+
+    const auth = await authenticateUser(request);
+    if (auth.authenticated && auth.user) {
+      void recordPlaceInteraction({
+        userId: auth.user.userId,
+        placeName: parsed.data.placeName,
+        interactionType: 'generate',
+        metadata: { cached: result.cached },
+      }).catch((error) =>
+        console.error('[explore.generate-place] Interaction log failed:', error)
+      );
+    }
 
     if (!result.data) {
       return NextResponse.json(

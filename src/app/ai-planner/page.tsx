@@ -138,6 +138,14 @@ interface PlanVersion {
   createdAt: string;
 }
 
+interface TravelStyleProfileView {
+  vibes: string[];
+  interests: string[];
+  budget?: string;
+  notes?: string;
+  updated_at?: string;
+}
+
 const vibeOptions = [
   { value: "adventure", label: "Alpine & Trekking", emoji: "🏔️" },
   { value: "relaxation", label: "Seaside & Wellness", emoji: "🏖️" },
@@ -180,6 +188,8 @@ export default function AIPlannerPage() {
   const [savingVersion, setSavingVersion] = useState(false);
   const [refinementInstruction, setRefinementInstruction] = useState("");
   const [versions, setVersions] = useState<PlanVersion[]>([]);
+  const [travelStyleProfile, setTravelStyleProfile] = useState<TravelStyleProfileView | null>(null);
+  const [savingTravelStyle, setSavingTravelStyle] = useState(false);
 
   const { user } = useAuth();
   const router = useRouter();
@@ -209,6 +219,68 @@ export default function AIPlannerPage() {
     if (params.get("adults")) setAdults(params.get("adults") ?? "2");
     if (params.get("interests")) setInterests(params.get("interests") ?? "");
   }, []);
+
+  const applyTravelStyleProfile = (profile: TravelStyleProfileView) => {
+    if (profile.vibes[0]) setVibe(profile.vibes[0]);
+    if (profile.interests.length) setInterests(profile.interests.join(", "));
+    if (profile.budget) setBudget(profile.budget);
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+
+    fetch("/api/ai/travel-style", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.success || !data.profile) return;
+        const profile = data.profile as TravelStyleProfileView;
+        setTravelStyleProfile(profile);
+        applyTravelStyleProfile(profile);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const handleSaveTravelStyle = async () => {
+    if (!user) {
+      showToast("Sign in to save your travel style", "error");
+      return;
+    }
+
+    setSavingTravelStyle(true);
+    try {
+      const res = await fetch("/api/ai/travel-style", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          vibes: [vibe],
+          interests: interests
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+          budget: budget || undefined,
+          notes: travelStyleProfile?.notes,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error ?? "Could not save travel style");
+      }
+
+      setTravelStyleProfile(data.profile as TravelStyleProfileView);
+      showToast("Travel style saved for future plans", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not save travel style", "error");
+    } finally {
+      setSavingTravelStyle(false);
+    }
+  };
 
   const toolSources =
     result?.meta?.toolSources && typeof result.meta.toolSources === "object"
@@ -749,6 +821,30 @@ export default function AIPlannerPage() {
                         <span className="text-xs font-bold text-slate-900 block">{opt.label}</span>
                       </button>
                     ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
+                    <div>
+                      <p className="text-xs font-bold text-slate-800">Travel Style Quiz</p>
+                      <p className="text-[11px] text-slate-500">
+                        {travelStyleProfile?.updated_at
+                          ? `Saved ${new Date(travelStyleProfile.updated_at).toLocaleDateString()}`
+                          : "Save your vibe and interests for future plans"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveTravelStyle}
+                      disabled={savingTravelStyle}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-600 bg-white px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50 disabled:opacity-60"
+                    >
+                      {savingTravelStyle ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Bookmark className="h-3.5 w-3.5" />
+                      )}
+                      <span>{savingTravelStyle ? "Saving..." : "Save my style"}</span>
+                    </button>
                   </div>
                 </div>
               </div>

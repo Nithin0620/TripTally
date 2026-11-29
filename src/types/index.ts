@@ -286,6 +286,20 @@ export interface Place {
   restaurants: Restaurant[];
   created_at: string;
   updated_at?: string;
+  source?: string;
+  sustainability_score?: number | null;
+  season_scores?: Record<string, number>;
+}
+
+export interface TravelStyleProfile {
+  id?: string;
+  user_id: string;
+  vibes: string[];
+  interests: string[];
+  budget: string | null;
+  notes: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface GeneratePlacesRequest {

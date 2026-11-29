@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ItineraryBuilderAgent, TripPlanningAgent } from '@/lib/ai/agent';
+import {
+  DEFAULT_AGENT_DEPENDENCIES,
+  ItineraryBuilderAgent,
+  TripPlanningAgent,
+} from '@/lib/ai/agent';
 import { createAICacheKey, getCachedGeneration, setCachedGeneration } from '@/lib/ai/cache';
+import { getTravelStyleProfile } from '@/lib/ai/persistence';
+import { createRateLimiter } from '@/lib/ai/rate-limit';
 import { generateAIObject, isAIConfigured, safeErrorMessage } from '@/lib/ai/provider';
 import { PLANNER_SYSTEM_PROMPT, PROMPT_VERSION, buildPlannerPrompt } from '@/lib/ai/prompts';
 import {
@@ -16,6 +22,15 @@ import {
   type WeatherSnapshot,
 } from '@/lib/ai/schemas';
 import { getTransportOptions, getWeather, toolFailure, toolResult } from '@/lib/ai/tools';
+import { authenticateUser } from '@/middleware/auth';
+import type { TravelStyleProfile } from '@/types';
+
+const rateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 8,
+  message: 'Too many plan generation requests. Please try again in a moment.',
+  keyPrefix: 'ai.plan',
+});
 
 const AGENT_TIMEOUT_MS = 20_000;
 const ITINERARY_TIMEOUT_MS = 20_000;
@@ -89,6 +104,11 @@ function buildNotes(
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimitResponse = rateLimiter(request);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   try {
     const parsed = planRequestSchema.safeParse(await request.json());
 
@@ -111,7 +131,25 @@ export async function POST(request: NextRequest) {
     const returnDate = input.return_date ?? input.endDate;
     const numDays = input.num_days ?? calculateNumDays(travelDate, returnDate) ?? 3;
     const currency = input.currency ?? 'INR';
-    const agent = new TripPlanningAgent();
+
+    let travelStyleProfile: TravelStyleProfile | null = null;
+    const auth = await authenticateUser(request);
+    if (auth.authenticated && auth.user) {
+      try {
+        travelStyleProfile = await getTravelStyleProfile(auth.user.userId);
+      } catch (error) {
+        console.error('[AI] Could not load travel style profile:', error);
+      }
+    }
+
+    const rankingContext = {
+      userId: auth.user?.userId,
+      travelDate: travelDate ?? new Date().toISOString().slice(0, 10),
+    };
+    const agent = new TripPlanningAgent({
+      ...DEFAULT_AGENT_DEPENDENCIES,
+      rankingContext,
+    });
     const itineraryBuilder = new ItineraryBuilderAgent();
 
     const [agentSettled, itinerarySettled, transportSettled, weatherSettled] =
@@ -206,7 +244,19 @@ export async function POST(request: NextRequest) {
     const cacheKey =
       input.planId || input.refinement
         ? null
-        : createAICacheKey('ai.plan.v2', { ...input, numDays, currency });
+        : createAICacheKey('ai.plan.v3', {
+          ...input,
+          numDays,
+          currency,
+          travelStyleProfile: travelStyleProfile
+            ? {
+                vibes: travelStyleProfile.vibes,
+                interests: travelStyleProfile.interests,
+                budget: travelStyleProfile.budget,
+                notes: travelStyleProfile.notes,
+              }
+            : null,
+        });
 
     let cached = false;
     let plan: Plan | null = null;
@@ -244,6 +294,14 @@ export async function POST(request: NextRequest) {
           includeHotels: input.include_hotels,
           includeRentals: input.include_rentals,
           notes,
+          travelStyleProfile: travelStyleProfile
+            ? {
+                vibes: travelStyleProfile.vibes,
+                interests: travelStyleProfile.interests,
+                budget: travelStyleProfile.budget,
+                notes: travelStyleProfile.notes,
+              }
+            : undefined,
         }),
         temperature: 0.7,
         maxOutputTokens: 4000,

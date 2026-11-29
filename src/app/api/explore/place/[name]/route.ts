@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { Place } from '@/types';
 import { NextResponse, NextRequest } from 'next/server';
+import { recordPlaceInteraction } from '@/lib/ai/persistence';
+import { authenticateUser } from '@/middleware/auth';
 import { safeSupabaseQuery, isHTMLError, parseHTMLError } from '@/lib/supabase-health';
 
 export async function GET(
@@ -77,6 +79,16 @@ export async function GET(
         { error: 'Place not found' },
         { status: 404 }
       );
+    }
+
+    const auth = await authenticateUser(request);
+    if (auth.authenticated && auth.user) {
+      void recordPlaceInteraction({
+        userId: auth.user.userId,
+        placeName: data[0].name ?? formattedName,
+        interactionType: 'view',
+        metadata: { slug: placename },
+      }).catch((error) => console.error('[explore.place] Interaction log failed:', error));
     }
 
     return NextResponse.json(data[0] as Place);

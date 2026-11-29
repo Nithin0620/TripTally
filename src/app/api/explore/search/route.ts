@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { recordPlaceInteraction } from '@/lib/ai/persistence';
 import { createRateLimiter } from '@/lib/ai/rate-limit';
 import { placeCategorySchema } from '@/lib/ai/schemas';
 import { getOrCreateSearchedPlace } from '@/lib/ai/tools/explore';
+import { normalizePlaceName } from '@/lib/place-utils';
+import { authenticateUser } from '@/middleware/auth';
 
 const searchQuerySchema = z.preprocess(
   (value) => value ?? '',
@@ -56,7 +59,25 @@ export async function GET(request: NextRequest) {
     }
 
     const query = parsed.data.q;
-    const result = await getOrCreateSearchedPlace(query, parsed.data.category);
+    const auth = await authenticateUser(request);
+    const rankingContext = {
+      userId: auth.user?.userId,
+      travelDate: new Date().toISOString().slice(0, 10),
+    };
+    const result = await getOrCreateSearchedPlace(
+      query,
+      parsed.data.category,
+      rankingContext
+    );
+
+    if (auth.authenticated && auth.user) {
+      void recordPlaceInteraction({
+        userId: auth.user.userId,
+        placeName: normalizePlaceName(query),
+        interactionType: 'search',
+        metadata: { category: parsed.data.category, results: result.data.length },
+      }).catch((error) => console.error('[explore.search] Interaction log failed:', error));
+    }
 
     if (result.error && !result.data.length) {
       console.error('[Search] AI fallback failed:', result.error);

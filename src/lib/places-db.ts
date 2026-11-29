@@ -1,25 +1,28 @@
 import { supabaseAdmin } from '@/config/supabase';
 import { Place } from '@/types';
+import { getCollaborativePlaceScores } from './ai/persistence';
+import { normalizePlaceName } from './place-utils';
+import { rankPlaces, type PlaceRankingContext } from './ai/ranking';
 
 export type NewPlace = Omit<Place, 'id' | 'created_at' | 'updated_at'>;
 
-export function normalizePlaceName(name: string): string {
-  return name
-    .normalize('NFKD')
-    .toLowerCase()
-    .trim()
-    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+export { normalizePlaceName } from './place-utils';
+export { dedupePlacesByNormalizedName } from './place-utils';
+export type { PlaceRankingContext } from './ai/ranking';
 
-export function dedupePlacesByNormalizedName<T extends { name: string }>(places: T[]): T[] {
-  const seen = new Set<string>();
-  return places.filter((place) => {
-    const key = normalizePlaceName(place.name);
-    if (!key || seen.has(key)) return false;
-    seen.add(key);
-    return true;
+async function applyPlaceRanking(
+  places: Place[],
+  context?: PlaceRankingContext
+): Promise<Place[]> {
+  if (!places.length) return places;
+
+  const interactionScores = context?.userId
+    ? await getCollaborativePlaceScores(context.userId, places.map((place) => place.name))
+    : {};
+
+  return rankPlaces(places, {
+    interactionScores,
+    travelDate: context?.travelDate,
   });
 }
 
@@ -32,22 +35,25 @@ export function dedupePlacesByNormalizedName<T extends { name: string }>(places:
 export async function getPlacesByCategory(
   category: string,
   limit: number = 4,
-  offset: number = 0
+  offset: number = 0,
+  rankingContext?: PlaceRankingContext
 ): Promise<Place[]> {
   try {
+    const candidateLimit = Math.max(limit * 4, 20);
     const { data, error } = await supabaseAdmin
       .from('places')
       .select('*')
       .eq('category', category)
       .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+      .range(offset, offset + candidateLimit - 1);
 
     if (error) {
       console.error(`[DB] Error fetching places for ${category}:`, error);
       return [];
     }
 
-    return (data as Place[]) || [];
+    const ranked = await applyPlaceRanking((data as Place[]) || [], rankingContext);
+    return ranked.slice(0, limit);
   } catch (error) {
     console.error(`[DB] Unexpected error fetching places:`, error);
     return [];
@@ -59,7 +65,10 @@ export async function getPlacesByCategory(
  * @param query - Search query string
  * @returns Matching places from database
  */
-export async function searchPlacesByQuery(query: string): Promise<Place[]> {
+export async function searchPlacesByQuery(
+  query: string,
+  rankingContext?: PlaceRankingContext
+): Promise<Place[]> {
   if (!query || query.trim().length === 0) {
     return [];
   }
@@ -67,7 +76,6 @@ export async function searchPlacesByQuery(query: string): Promise<Place[]> {
   try {
     const searchTerm = query.toLowerCase().trim();
 
-    // Search in name and description fields
     const { data, error } = await supabaseAdmin
       .from('places')
       .select('*')
@@ -79,7 +87,7 @@ export async function searchPlacesByQuery(query: string): Promise<Place[]> {
       return [];
     }
 
-    return (data as Place[]) || [];
+    return await applyPlaceRanking((data as Place[]) || [], rankingContext);
   } catch (error) {
     console.error(`[DB] Unexpected error during search:`, error);
     return [];

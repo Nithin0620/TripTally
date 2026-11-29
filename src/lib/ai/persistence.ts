@@ -1,10 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '@/config/supabase';
+import { normalizePlaceName } from '@/lib/place-utils';
+import type { TravelStyleProfile } from '@/types';
 import type {
   HotelStay,
   ItineraryPlan,
+  PlaceInteractionType,
   Plan,
   RentalOption,
+  TravelStyleProfileInput,
 } from './schemas';
 
 type JsonRecord = Record<string, unknown>;
@@ -263,4 +267,148 @@ export async function saveAIPlanWithTrip(
   }
 
   return result;
+}
+
+export async function getTravelStyleProfile(
+  userId: string,
+  client: SupabaseClient = supabaseAdmin
+): Promise<TravelStyleProfile | null> {
+  const { data, error } = await client
+    .from('travel_style_profiles')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw errorMessage(error, 'Failed to load travel style profile');
+  return (data as TravelStyleProfile | null) ?? null;
+}
+
+export async function upsertTravelStyleProfile(
+  input: TravelStyleProfileInput & { userId: string },
+  client: SupabaseClient = supabaseAdmin
+): Promise<TravelStyleProfile> {
+  const { data, error } = await client
+    .from('travel_style_profiles')
+    .upsert(
+      {
+        user_id: input.userId,
+        vibes: input.vibes,
+        interests: input.interests,
+        budget: input.budget ?? null,
+        notes: input.notes ?? null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' }
+    )
+    .select('*')
+    .single();
+
+  if (error) throw errorMessage(error, 'Failed to save travel style profile');
+  if (!data) throw new Error('Failed to save travel style profile');
+  return data as TravelStyleProfile;
+}
+
+export async function recordPlaceInteraction(
+  input: {
+    userId: string;
+    placeName: string;
+    interactionType: PlaceInteractionType;
+    metadata?: JsonRecord;
+  },
+  client: SupabaseClient = supabaseAdmin
+): Promise<void> {
+  const placeName = normalizePlaceName(input.placeName);
+  if (!placeName) return;
+
+  const { error } = await client.from('place_interactions').insert({
+    user_id: input.userId,
+    place_name: placeName,
+    interaction_type: input.interactionType,
+    metadata: input.metadata ?? {},
+    created_at: new Date().toISOString(),
+  });
+
+  if (error) throw errorMessage(error, 'Failed to record place interaction');
+}
+
+const INTERACTION_WEIGHTS: Record<PlaceInteractionType, number> = {
+  view: 1,
+  search: 2,
+  generate: 3,
+  save: 5,
+};
+
+interface PlaceInteractionRow {
+  user_id: string;
+  place_name: string;
+  interaction_type: string;
+}
+
+function uniqueStrings(values: string[]): string[] {
+  return [...new Set(values.filter(Boolean))];
+}
+
+function interactionWeight(value: string): number {
+  return INTERACTION_WEIGHTS[value as PlaceInteractionType] ?? 0;
+}
+
+export async function getCollaborativePlaceScores(
+  userId: string,
+  placeNames: string[],
+  client: SupabaseClient = supabaseAdmin
+): Promise<Record<string, number>> {
+  const candidates = uniqueStrings(placeNames.map(normalizePlaceName));
+  if (!candidates.length) return {};
+
+  const ownResult = await client
+    .from('place_interactions')
+    .select('place_name')
+    .eq('user_id', userId)
+    .limit(200);
+
+  if (ownResult.error) return {};
+
+  const ownPlaces = uniqueStrings(
+    ((ownResult.data ?? []) as Array<{ place_name: string }>).map((row) =>
+      normalizePlaceName(row.place_name)
+    )
+  );
+  if (!ownPlaces.length) return {};
+
+  const peerResult = await client
+    .from('place_interactions')
+    .select('user_id')
+    .in('place_name', ownPlaces)
+    .neq('user_id', userId)
+    .limit(300);
+
+  if (peerResult.error) return {};
+
+  const peerIds = uniqueStrings(
+    ((peerResult.data ?? []) as Array<{ user_id: string }>).map((row) => row.user_id)
+  );
+  if (!peerIds.length) return {};
+
+  const candidateResult = await client
+    .from('place_interactions')
+    .select('user_id, place_name, interaction_type')
+    .in('user_id', peerIds)
+    .in('place_name', candidates)
+    .limit(1000);
+
+  if (candidateResult.error) return {};
+
+  const totals = new Map<string, number>();
+  for (const row of (candidateResult.data ?? []) as PlaceInteractionRow[]) {
+    const key = normalizePlaceName(row.place_name);
+    if (!key || !candidates.includes(key)) continue;
+    totals.set(key, (totals.get(key) ?? 0) + interactionWeight(row.interaction_type));
+  }
+
+  const max = Math.max(0, ...totals.values());
+  if (!max) return {};
+
+  return Object.fromEntries(
+    [...totals.entries()].map(([key, value]) => [key, Math.round((value / max) * 100)])
+  );
 }

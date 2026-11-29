@@ -1,4 +1,9 @@
-import { NewPlace, normalizePlaceName, searchPlacesByQuery } from '@/lib/places-db';
+import {
+  NewPlace,
+  normalizePlaceName,
+  searchPlacesByQuery,
+  type PlaceRankingContext,
+} from '@/lib/places-db';
 import { getUnsplashImagesForPlace } from '@/lib/unsplash';
 import { Place } from '@/types';
 import { extractedPlaceSchema, type AIToolResult, type ExtractedPlace } from '../schemas';
@@ -12,6 +17,7 @@ export interface FindPlacesOptions {
   limit?: number;
   webFallback?: boolean;
   fetchWebPlaces?: WebPlaceFetcher;
+  rankingContext?: PlaceRankingContext;
 }
 
 const FALLBACK_PLACE_IMAGES = [
@@ -129,12 +135,12 @@ export async function findPlaces(
 
   return withToolCache(
     'places',
-    { query, limit, webFallback },
+    { query, limit, webFallback, rankingContext: options.rankingContext },
     async () => {
       let dbPlaces: ExtractedPlace[] = [];
       try {
         dbPlaces = dedupeExtractedPlaces(
-          (await searchPlacesByQuery(query)).map(fromDbPlace)
+          (await searchPlacesByQuery(query, options.rankingContext)).map(fromDbPlace)
         ).slice(0, limit);
       } catch {
         dbPlaces = [];

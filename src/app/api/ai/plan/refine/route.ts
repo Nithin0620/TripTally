@@ -21,9 +21,22 @@ import {
   REFINEMENT_SYSTEM_PROMPT,
   buildRefinementPrompt,
 } from '@/lib/ai/prompts';
+import { createRateLimiter } from '@/lib/ai/rate-limit';
 import { planSchema, refineRequestSchema } from '@/lib/ai/schemas';
 
+const rateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 10,
+  message: 'Too many refinement requests. Please try again in a moment.',
+  keyPrefix: 'ai.plan.refine',
+});
+
 export async function POST(request: NextRequest) {
+  const rateLimitResponse = rateLimiter(request);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   try {
     const auth = await authenticateUser(request);
     if (!auth.authenticated || !auth.user) {

@@ -15,7 +15,9 @@ import {
   transformGeneratedPlaceToDBFormat,
   type GeneratedPlaceData,
 } from '../place-generation';
+import { getCollaborativePlaceScores } from '../persistence';
 import { isAIConfigured } from '../provider';
+import { rankPlaces, type PlaceRankingContext } from '../ranking';
 import type { AIToolResult, GeneratedPlace, PlaceGuide } from '../schemas';
 import { enrichPlaceWithImages } from './places';
 import { safeToolError, toolResult, toolSuccess, withToolCache } from './types';
@@ -80,11 +82,12 @@ export async function generateSearchedPlace(
 }
 
 export async function getOrCreateCategoryPlaces(
-  category: string
+  category: string,
+  rankingContext?: PlaceRankingContext
 ): Promise<AIToolResult<Place[]>> {
   return withToolCache(
     'explore.category.places',
-    category,
+    { category, rankingContext },
     async () => {
       try {
         if (!isAIConfigured()) {
@@ -110,7 +113,17 @@ export async function getOrCreateCategoryPlaces(
         }
 
         const deduped = dedupePlacesByNormalizedName(places);
-        return toolSuccess(deduped, deduped.length ? 'database' : 'ai');
+        const interactionScores = rankingContext?.userId
+          ? await getCollaborativePlaceScores(
+              rankingContext.userId,
+              deduped.map((place) => place.name)
+            )
+          : {};
+        const ranked = rankPlaces(deduped, {
+          interactionScores,
+          travelDate: rankingContext?.travelDate,
+        });
+        return toolSuccess(ranked, ranked.length ? 'database' : 'ai');
       } catch (error) {
         return toolResult<Place[]>([], 'ai', {
           error: safeToolError(error, 'Category place generation failed'),
@@ -123,16 +136,19 @@ export async function getOrCreateCategoryPlaces(
 
 export async function getOrCreateSearchedPlace(
   query: string,
-  category?: string
+  category?: string,
+  rankingContext?: PlaceRankingContext
 ): Promise<AIToolResult<Place[]>> {
   const normalizedQuery = normalizePlaceName(query);
 
   return withToolCache(
     'explore.search.place',
-    { query: normalizedQuery, category },
+    { query: normalizedQuery, category, rankingContext },
     async () => {
       try {
-        const dbPlaces = dedupePlacesByNormalizedName(await searchPlacesByQuery(query)).slice(0, 8);
+        const dbPlaces = dedupePlacesByNormalizedName(
+          await searchPlacesByQuery(query, rankingContext)
+        ).slice(0, 8);
         if (dbPlaces.length) {
           return toolSuccess(dbPlaces, 'database', true);
         }

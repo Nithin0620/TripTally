@@ -9,12 +9,25 @@ import {
   getAIPlanRefinements,
   getOwnedAIPlan,
 } from '@/lib/ai/persistence';
+import { createRateLimiter } from '@/lib/ai/rate-limit';
 import { safeErrorMessage } from '@/lib/ai/provider';
+
+const rateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 30,
+  message: 'Too many plan read requests. Please try again in a moment.',
+  keyPrefix: 'ai.plan.read',
+});
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { planId: string } }
 ) {
+  const rateLimitResponse = rateLimiter(request);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   try {
     const auth = await authenticateUser(request);
     if (!auth.authenticated || !auth.user) {

@@ -5,6 +5,7 @@ import HotelCard from '@/components/explore/HotelCard';
 import RestaurantCard from '@/components/explore/RestaurantCard';
 import TravelInfoSection from '@/components/explore/TravelInfoSection';
 import PlaceCard from '@/components/explore/PlaceCard';
+import { getSeasonScore } from '@/lib/ai/ranking';
 import { Place } from '@/types';
 import { getOrGeneratePlace, slugToPlaceName } from '@/services/explore.service';
 import ContentSection from '@/components/explore/ContentSection';
@@ -134,6 +135,7 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
   }
 
   const place = result.place;
+  const seasonScore = place.season_scores ? getSeasonScore(place.season_scores) : null;
 
   return (
     <main className="min-h-screen bg-brand-bg text-[#0F172A]">
@@ -226,6 +228,8 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
           budget={place.avg_budget}
           duration={place.travel_duration}
           bestTime={place.best_time_to_visit}
+          sustainabilityScore={place.sustainability_score}
+          seasonScore={seasonScore}
         />
 
         {/* More Destinations Section - Related Places */}

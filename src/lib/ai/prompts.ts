@@ -1,4 +1,4 @@
-export const PROMPT_VERSION = '2026-11-29.4';
+export const PROMPT_VERSION = '2026-11-29.5';
 
 export const PLANNER_SYSTEM_PROMPT =
   'You are a meticulous travel planner. Use supplied tool data when available, never invent facts, and clearly mark any section backed by incomplete data. Return only requested structured output.';
@@ -27,6 +27,13 @@ export const PLACE_INSIGHTS_SYSTEM_PROMPT =
 export const GENERIC_JSON_SYSTEM_PROMPT =
   'You are a structured data generator. Respond with valid JSON only, without markdown fences or explanatory text.';
 
+export interface TravelStylePromptProfile {
+  vibes: string[];
+  interests: string[];
+  budget?: string | null;
+  notes?: string | null;
+}
+
 export interface PlannerPromptInput {
   destination: string;
   country?: string;
@@ -44,6 +51,7 @@ export interface PlannerPromptInput {
   includeHotels?: boolean;
   includeRentals?: boolean;
   notes?: string[];
+  travelStyleProfile?: TravelStylePromptProfile;
 }
 
 export function buildPlannerPrompt(input: PlannerPromptInput): string {
@@ -60,6 +68,18 @@ export function buildPlannerPrompt(input: PlannerPromptInput): string {
     input.budget ? `Budget: ${input.budget}` : '',
     input.vibe ? `Travel style: ${input.vibe}` : '',
     input.interests?.length ? `Interests: ${input.interests.join(', ')}` : '',
+    input.travelStyleProfile?.vibes.length
+      ? `Saved travel style vibes: ${input.travelStyleProfile.vibes.join(', ')}`
+      : '',
+    input.travelStyleProfile?.interests.length
+      ? `Saved interests: ${input.travelStyleProfile.interests.join(', ')}`
+      : '',
+    input.travelStyleProfile?.budget
+      ? `Saved budget preference: ${input.travelStyleProfile.budget}`
+      : '',
+    input.travelStyleProfile?.notes
+      ? `Saved style notes: ${input.travelStyleProfile.notes}`
+      : '',
     `Include hotels: ${input.includeHotels ? 'yes' : 'no'}`,
     `Include car rentals: ${input.includeRentals ? 'yes' : 'no'}`,
   ].filter(Boolean);

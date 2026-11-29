@@ -1,8 +1,21 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createRateLimiter } from '@/lib/ai/rate-limit';
 import { getAIModelConfigs, isAIConfigured } from '@/lib/ai/provider';
 import { PROMPT_VERSION } from '@/lib/ai/prompts';
 
-export async function GET() {
+const rateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 30,
+  message: 'Too many health requests. Please try again in a moment.',
+  keyPrefix: 'ai.health',
+});
+
+export async function GET(request: NextRequest) {
+  const rateLimitResponse = rateLimiter(request);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   const configs = getAIModelConfigs();
 
   return NextResponse.json({
