@@ -30,6 +30,30 @@ export async function checkTripRole(
       .single();
 
     if (error || !data) {
+      // Fallback: check if user is the trip creator
+      try {
+        const { data: trip } = await supabaseAdmin
+          .from('trips')
+          .select('created_by')
+          .eq('id', tripId)
+          .single();
+
+        if (trip && trip.created_by === userId) {
+          // Self-heal: ensure creator is recorded as owner in trip_members
+          try {
+            await supabaseAdmin.from('trip_members').insert({
+              trip_id: tripId,
+              user_id: userId,
+              role: 'owner',
+            });
+          } catch {}
+
+          return { hasAccess: true, role: 'owner' as TripRole, error: null };
+        }
+      } catch (fallbackError) {
+        console.error('Error during creator fallback check:', fallbackError);
+      }
+
       return { hasAccess: false, role: null, error: 'Not a trip member' };
     }
 
@@ -51,7 +75,25 @@ export async function checkTripRole(
  * Verify user is trip owner
  */
 export async function checkTripOwnership(userId: string, tripId: string) {
-  return checkTripRole(userId, tripId, 'owner');
+  const roleCheck = await checkTripRole(userId, tripId, 'owner');
+  if (roleCheck.hasAccess) return roleCheck;
+
+  // Fallback: check if user is the direct creator in trips table
+  try {
+    const { data: trip } = await supabaseAdmin
+      .from('trips')
+      .select('created_by')
+      .eq('id', tripId)
+      .single();
+
+    if (trip && trip.created_by === userId) {
+      return { hasAccess: true, role: 'owner' as TripRole, error: null };
+    }
+  } catch (err) {
+    console.error('Error checking trip creator fallback:', err);
+  }
+
+  return roleCheck;
 }
 
 /**
@@ -97,7 +139,7 @@ export async function getUserTrips(userId: string, limit?: number, offset?: numb
 
     const { data, error, count } = await supabaseAdmin
       .from('trip_members')
-      .select('trip_id, role, trips(id, title, description, start_date, end_date, cover_image, created_by)', {
+      .select('trip_id, role, trips(id, title, destination, description, start_date, end_date, cover_image, created_by, currency, budget_limit, created_at)', {
         count: 'exact',
       })
       .eq('user_id', userId)
@@ -105,7 +147,14 @@ export async function getUserTrips(userId: string, limit?: number, offset?: numb
 
     if (error) throw error;
 
-    return { trips: data || [], total: count || 0, error: null };
+    const trips = (data || [])
+      .filter((item: any) => Boolean(item && item.trips))
+      .map((item: any) => ({
+        ...(typeof item.trips === 'object' ? item.trips : {}),
+        role: item.role,
+      }));
+
+    return { trips, total: count || 0, error: null };
   } catch {
     return { trips: [], total: 0, error: 'Failed to fetch trips' };
   }

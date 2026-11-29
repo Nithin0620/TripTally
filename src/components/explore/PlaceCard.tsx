@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Place } from '@/types';
-import { ArrowRight, MapPin, Sparkles } from 'lucide-react';
+import { ArrowRight, Leaf, MapPin, Sparkles } from 'lucide-react';
 import { useUnsplashImage } from '@/hooks/useUnsplashImage';
 
 interface PlaceCardProps {
@@ -36,6 +36,13 @@ export default function PlaceCard({ place, isAI = false }: PlaceCardProps) {
           )}
 
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+
+          {place.sustainability_score != null && (
+            <div className="absolute top-3 left-3 bg-emerald-600/90 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm">
+              <Leaf className="h-3 w-3" />
+              <span>Eco {Math.round(place.sustainability_score)}</span>
+            </div>
+          )}
 
           {isAI && (
             <div className="absolute top-3 right-3 bg-amber-500/90 backdrop-blur-md text-slate-950 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm">

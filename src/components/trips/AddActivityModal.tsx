@@ -25,12 +25,21 @@ import {
   Loader2
 } from "lucide-react";
 
+interface ActivitySuggestionDraft {
+  title?: string;
+  location?: string;
+  notes?: string;
+  date?: string;
+  category?: string;
+}
+
 interface AddActivityModalProps {
   tripId: string;
   defaultDate?: string;
   startDate?: string;
   endDate?: string;
   destination?: string;
+  initialSuggestion?: ActivitySuggestionDraft;
   onClose: () => void;
   onSuccess: (newActivity: Activity) => void;
   showToast: (message: string, type: "success" | "error" | "info") => void;
@@ -52,18 +61,21 @@ export default function AddActivityModal({
   startDate,
   endDate,
   destination,
+  initialSuggestion,
   onClose,
   onSuccess,
   showToast,
 }: AddActivityModalProps) {
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState(defaultDate || startDate || new Date().toISOString().split("T")[0]);
+  const [title, setTitle] = useState(initialSuggestion?.title || "");
+  const [date, setDate] = useState(
+    initialSuggestion?.date || defaultDate || startDate || new Date().toISOString().split("T")[0]
+  );
   const [timeSlot, setTimeSlot] = useState("");
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState(initialSuggestion?.location || "");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
-  const [category, setCategory] = useState("Sightseeing");
-  const [notes, setNotes] = useState("");
+  const [category, setCategory] = useState(initialSuggestion?.category || "Sightseeing");
+  const [notes, setNotes] = useState(initialSuggestion?.notes || "");
   const [loading, setLoading] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [locating, setLocating] = useState(false);

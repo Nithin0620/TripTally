@@ -9,3 +9,4 @@ export * from './activities';
 export * from './expenses';
 export * from './misc';
 export * from './chat';
+export * from './trip-ai';

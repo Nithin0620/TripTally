@@ -106,9 +106,18 @@ export async function getTrip(tripId: string) {
       });
     }
 
+    const normalizedMembers = (members || []).map((m: any) => {
+      const u = Array.isArray(m.users) ? m.users[0] : (m.users || m.user);
+      return {
+        ...m,
+        user: u,
+        users: u,
+      };
+    });
+
     return {
       trip,
-      members: members || [],
+      members: normalizedMembers,
       activities: activities || [],
       expenses: expenses || [],
       error: null,

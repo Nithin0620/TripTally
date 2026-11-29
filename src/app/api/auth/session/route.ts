@@ -4,7 +4,7 @@
 // ============================================
 
 import { NextRequest, NextResponse } from 'next/server';
-import { extractTokenFromCookie, verifyToken } from '@/lib/jwt';
+import { clearAuthCookie, extractTokenFromCookie, verifyToken } from '@/lib/jwt';
 import { supabase, supabaseAdmin } from '@/lib/supabase';
 
 export async function GET(request: NextRequest) {
@@ -24,10 +24,12 @@ export async function GET(request: NextRequest) {
     const payload = await verifyToken(token);
     
     if (!payload || !payload.userId) {
-      return NextResponse.json(
+      const response = NextResponse.json(
         { user: null },
         { status: 200 }
       );
+      response.headers.set('Set-Cookie', clearAuthCookie());
+      return response;
     }
 
     // Fetch fresh user data from database

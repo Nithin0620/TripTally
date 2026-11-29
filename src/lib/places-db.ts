@@ -1,5 +1,30 @@
 import { supabaseAdmin } from '@/config/supabase';
 import { Place } from '@/types';
+import { getCollaborativePlaceScores } from './ai/persistence';
+import { normalizePlaceName } from './place-utils';
+import { rankPlaces, type PlaceRankingContext } from './ai/ranking';
+
+export type NewPlace = Omit<Place, 'id' | 'created_at' | 'updated_at'>;
+
+export { normalizePlaceName } from './place-utils';
+export { dedupePlacesByNormalizedName } from './place-utils';
+export type { PlaceRankingContext } from './ai/ranking';
+
+async function applyPlaceRanking(
+  places: Place[],
+  context?: PlaceRankingContext
+): Promise<Place[]> {
+  if (!places.length) return places;
+
+  const interactionScores = context?.userId
+    ? await getCollaborativePlaceScores(context.userId, places.map((place) => place.name))
+    : {};
+
+  return rankPlaces(places, {
+    interactionScores,
+    travelDate: context?.travelDate,
+  });
+}
 
 /**
  * Fetch places from database by category with pagination
@@ -10,22 +35,25 @@ import { Place } from '@/types';
 export async function getPlacesByCategory(
   category: string,
   limit: number = 4,
-  offset: number = 0
+  offset: number = 0,
+  rankingContext?: PlaceRankingContext
 ): Promise<Place[]> {
   try {
+    const candidateLimit = Math.max(limit * 4, 20);
     const { data, error } = await supabaseAdmin
       .from('places')
       .select('*')
       .eq('category', category)
       .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+      .range(offset, offset + candidateLimit - 1);
 
     if (error) {
       console.error(`[DB] Error fetching places for ${category}:`, error);
       return [];
     }
 
-    return (data as Place[]) || [];
+    const ranked = await applyPlaceRanking((data as Place[]) || [], rankingContext);
+    return ranked.slice(0, limit);
   } catch (error) {
     console.error(`[DB] Unexpected error fetching places:`, error);
     return [];
@@ -37,7 +65,10 @@ export async function getPlacesByCategory(
  * @param query - Search query string
  * @returns Matching places from database
  */
-export async function searchPlacesByQuery(query: string): Promise<Place[]> {
+export async function searchPlacesByQuery(
+  query: string,
+  rankingContext?: PlaceRankingContext
+): Promise<Place[]> {
   if (!query || query.trim().length === 0) {
     return [];
   }
@@ -45,7 +76,6 @@ export async function searchPlacesByQuery(query: string): Promise<Place[]> {
   try {
     const searchTerm = query.toLowerCase().trim();
 
-    // Search in name and description fields
     const { data, error } = await supabaseAdmin
       .from('places')
       .select('*')
@@ -57,7 +87,7 @@ export async function searchPlacesByQuery(query: string): Promise<Place[]> {
       return [];
     }
 
-    return (data as Place[]) || [];
+    return await applyPlaceRanking((data as Place[]) || [], rankingContext);
   } catch (error) {
     console.error(`[DB] Unexpected error during search:`, error);
     return [];
@@ -97,12 +127,34 @@ export async function getPlaceByName(placeName: string): Promise<Place | null> {
   }
 }
 
+export async function getPlaceByNormalizedName(placeName: string): Promise<Place | null> {
+  const normalized = normalizePlaceName(placeName);
+  if (!normalized) return null;
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('places')
+      .select('*')
+      .eq('normalized_name', normalized)
+      .maybeSingle();
+
+    if (!error && data) {
+      return data as Place;
+    }
+  } catch {
+    return null;
+  }
+
+  const matches = await searchPlacesByQuery(normalized);
+  return matches.find((place) => normalizePlaceName(place.name) === normalized) ?? null;
+}
+
 /**
  * Save a newly generated place to the database
  * @param place - Place object to save
  * @returns Saved place with ID, or null on error
  */
-export async function savePlaceToDB(place: Omit<Place, 'id' | 'created_at' | 'updated_at'>): Promise<Place | null> {
+export async function savePlaceToDB(place: NewPlace): Promise<Place | null> {
   try {
     // Validate category
     const validCategories = ['Beaches', 'Mountains', 'Cities', 'Spiritual', 'Luxury'];
@@ -135,6 +187,34 @@ export async function savePlaceToDB(place: Omit<Place, 'id' | 'created_at' | 'up
     console.error(`[DB] Unexpected error saving place:`, error);
     return null;
   }
+}
+
+export async function persistPlaceWithDedupe(
+  place: NewPlace
+): Promise<{ place: Place; cached: boolean }> {
+  const existing = await getPlaceByNormalizedName(place.name);
+  if (existing) {
+    return { place: existing, cached: true };
+  }
+
+  const saved = await savePlaceToDB(place);
+  if (saved) {
+    return { place: saved, cached: false };
+  }
+
+  const savedConcurrent = await getPlaceByNormalizedName(place.name);
+  if (savedConcurrent) {
+    return { place: savedConcurrent, cached: true };
+  }
+
+  return {
+    place: {
+      ...place,
+      id: crypto.randomUUID(),
+      created_at: new Date().toISOString(),
+    },
+    cached: false,
+  };
 }
 
 /**
