@@ -252,6 +252,13 @@ export const refineRequestSchema = z.object({
   currency: aiCurrencySchema.optional(),
 });
 
+export const saveVersionRequestSchema = z.object({
+  planId: z.string().trim().min(1),
+  instruction: z.string().trim().min(1).default('Manual version save'),
+  plan: planSchema,
+  itinerary: itineraryPlanSchema.optional(),
+});
+
 export const savePlanRequestSchema = z.object({
   planId: z.string().trim().optional(),
   plan: planSchema,
