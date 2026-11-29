@@ -1,29 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { safeErrorMessage } from '@/lib/ai/provider';
+import { placeCategorySchema, type GeneratedPlace } from '@/lib/ai/schemas';
+import { generatePlacesForCategory } from '@/lib/explore-ai';
 import { Place } from '@/types';
-
-interface GenerateRequestBody {
-  category: string;
-}
-
-interface GeneratedPlace {
-  name: string;
-  state: string;
-  description: string;
-  best_time_to_visit: string;
-  avg_budget: string;
-  travel_duration: string;
-}
 
 /**
  * POST /api/explore/generate
- * 
+ *
  * Generate AI-powered travel destinations for a given category
- * 
+ *
  * Request body:
  * {
  *   category: "Beaches" | "Mountains" | "Cities" | "Spiritual" | "Luxury"
  * }
- * 
+ *
  * Response:
  * {
  *   places: Place[],
@@ -33,120 +23,33 @@ interface GeneratedPlace {
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as GenerateRequestBody;
-    const { category } = body;
+    const body = (await request.json()) as { category?: string };
+    const parsed = placeCategorySchema.safeParse(body.category);
 
-    // Validate category
-    const validCategories = ['Beaches', 'Mountains', 'Cities', 'Spiritual', 'Luxury'];
-    if (!validCategories.includes(category)) {
+    if (!parsed.success) {
       return NextResponse.json(
         {
           places: [],
           success: false,
-          error: `Invalid category. Must be one of: ${validCategories.join(', ')}`,
+          error: `Invalid category. Must be one of: ${placeCategorySchema.options.join(', ')}`,
         },
         { status: 400 }
       );
     }
 
-    // Create prompt for Groq
-    const prompt = `Generate 5 unique travel destinations in India under the "${category}" category. For each destination, provide the following information in valid JSON format:
+    const category = parsed.data;
+    const generatedPlaces: GeneratedPlace[] = await generatePlacesForCategory(category);
 
-{
-  "places": [
-    {
-      "name": "destination name",
-      "state": "Indian state name",
-      "description": "200-250 word detailed description of the destination, highlighting its unique features, attractions, and what makes it special",
-      "best_time_to_visit": "best months to visit, e.g., 'November to February'",
-      "avg_budget": "estimated daily budget, e.g., '₹1,500 - ₹3,000 per day'",
-      "travel_duration": "recommended trip duration, e.g., '3-4 days'"
-    }
-  ]
-}
-
-Requirements:
-- Each description must be 200-250 words minimum
-- Be specific and detailed
-- Use realistic budget estimates
-- Ensure variety in the destinations (different states, different attractions)
-- Make descriptions engaging and inspiring
-- Category: ${category}`;
-
-    // Call Groq API
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) {
-      throw new Error('GROQ_API_KEY not configured');
-    }
-
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You are a travel expert generating destination recommendations for India. Always respond with valid JSON only, no additional text.',
-          },
-          {
-            role: 'user',
-            content: prompt,
-          },
-        ],
-        temperature: 0.7,
-        max_tokens: 2000,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Groq API error: ${errorText}`);
-    }
-
-    const data = await response.json();
-
-    // Extract JSON from response
-    const content = data.choices[0]?.message?.content;
-    if (!content) {
-      throw new Error('No response from Groq');
-    }
-
-    let parsedResponse: { places: GeneratedPlace[] };
-    try {
-      // Try to parse JSON directly
-      parsedResponse = JSON.parse(content);
-    } catch {
-      // Try to extract JSON from markdown code blocks
-      const jsonMatch = content.match(/```(?:json)?\n?([\s\S]*?)\n?```/);
-      if (jsonMatch) {
-        parsedResponse = JSON.parse(jsonMatch[1]);
-      } else {
-        // Try to find JSON object in the content
-        const objectMatch = content.match(/\{[\s\S]*\}/);
-        if (objectMatch) {
-          parsedResponse = JSON.parse(objectMatch[0]);
-        } else {
-          throw new Error('Could not extract JSON from Groq response');
-        }
-      }
-    }
-
-    // Transform to Place objects with default image URLs
-    const places: Place[] = parsedResponse.places.map((place, idx) => ({
+    const places: Place[] = generatedPlaces.map((place, idx) => ({
       id: `ai-${Date.now()}-${idx}`,
       name: place.name,
-      category: category as 'Beaches' | 'Mountains' | 'Cities' | 'Spiritual' | 'Luxury',
+      category,
       state: place.state,
       description: place.description,
       best_time_to_visit: place.best_time_to_visit,
       avg_budget: place.avg_budget,
       travel_duration: place.travel_duration,
-      hero_image: `https://images.unsplash.com/photo-${1506905925346}-21bda4d32df4}?w=1200&q=80`, // Placeholder
+      hero_image: `https://images.unsplash.com/photo-${1506905925346}-21bda4d32df4}?w=1200&q=80`,
       gallery_images: [
         'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&q=80',
         'https://images.unsplash.com/photo-1495521821757-a1efb6729352?w=600&q=80',
@@ -186,7 +89,7 @@ Requirements:
           cuisine: 'Fusion & Modern',
         },
         {
-          name: `Rooftop Dining Experience`,
+          name: 'Rooftop Dining Experience',
           image: 'https://images.unsplash.com/photo-1550632066-e89685900b29?w=400&q=80',
           description: 'Premium restaurant with views and curated tasting menus',
           cuisine: 'Fine Dining',
@@ -206,10 +109,7 @@ Requirements:
       {
         places: [],
         success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Failed to generate travel destinations. Please try again.',
+        error: safeErrorMessage(error),
       },
       { status: 500 }
     );
@@ -218,7 +118,7 @@ Requirements:
 
 /**
  * GET /api/explore/generate
- * 
+ *
  * Method not allowed - use POST instead
  */
 export async function GET() {

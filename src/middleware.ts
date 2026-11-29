@@ -27,5 +27,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/api/auth/:path*', '/api/explore/:path*', '/api/trips/invite'],
+  matcher: ['/api/auth/:path*', '/api/explore/:path*', '/api/ai/:path*', '/api/trips/invite'],
 };

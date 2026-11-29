@@ -166,25 +166,158 @@ This plan converts the feature-gap audit into 10 executable phases.
 
 **Goal:** One dedicated phase for **all AI work**. No other phase modifies AI code.
 
+**Architecture decision:** stay in Next.js/TypeScript with Vercel AI SDK (`ai`, `@ai-sdk/groq`, `@ai-sdk/google`) + Zod. NexTrip (`lalitchandra00/NexTrip`) is used as an architecture reference for tool isolation, parallel provider calls, structured itinerary assignment, deterministic fallbacks, model fallback chains, and partial-success responses — not as a second Python/FastAPI service.
+
+**Sub-phase order:** 7.1 → 7.2 → 7.3 → 7.4 → 7.5 → 7.6 → 7.7. Do not start a later sub-phase before the previous one is verified.
+
+**Implementation gate:** start 7.1 only after explicit confirmation.
+
+---
+
+### 7.1 — Foundations: schemas, provider, cache, rate limiting, config
+
+**Goal:** Create the shared AI foundation so no endpoint owns its own provider/prompt/parsing code.
+
 **Tasks**
-- Trip planner: add explicit travel dates and interests inputs, keep duration/budget/vibe.
-  - `src/app/ai-planner/page.tsx:76-109`
-  - `src/app/api/ai/plan/route.ts:4-52`
-- Add regenerate/refine from an existing plan instead of only reset/replan.
+- Add `ai`, `@ai-sdk/groq`, `@ai-sdk/google`, `zod`; remove unused `openai` dependency if nothing imports it.
+  - `package.json:24`
+- Create `src/lib/ai/schemas.ts`: Zod request/response/tool/itinerary schemas, replacing the loose interfaces in `src/app/api/ai/plan/route.ts:3-30`.
+- Create `src/lib/ai/provider.ts`: Groq primary (`GROQ_MODEL`) + Gemini fallback (`GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`), request timeout, retry, no raw error leakage.
+- Create `src/lib/ai/prompts.ts` with versioned prompts and `src/lib/ai/observability.ts` with request id, model, prompt version, latency, token/cost logging.
+- Create `src/lib/ai/cache.ts`: hash-based cache key helper and read/write adapter for `ai_generation_cache`.
+- Consolidate rate limiting into one limiter used by both AI and explore routes; add `/api/ai/:path*` to the middleware matcher.
+  - `src/middleware.ts:4-31`, `src/lib/rateLimit.ts`, `src/middleware/rate-limit.ts`
+- Document all provider/env vars and fallback behaviour in `.env.example`.
+  - `.env.example:3-7`
+- Convert `src/lib/groq.ts`, `src/lib/explore-ai.ts`, `src/lib/openai.ts` into thin re-exports so existing callers keep working.
+
+**Done when**
+- One provider layer, one schema layer, one cache helper, one rate limiter exist.
+- No endpoint calls Groq directly with `fetch`.
+- Env vars are documented and missing-key behaviour is deterministic.
+
+---
+
+### 7.2 — Tool layer + itinerary engine
+
+**Goal:** Port the useful NexTrip mechanics into server-side tools the agent can call.
+
+**Tasks**
+- Create tool modules under `src/lib/ai/tools/`:
+  - `places.ts`: DB-first via `src/lib/places-db.ts`, web-search fallback, dedupe by `normalized_name`.
+  - `weather.ts`: Weatherstack / keyless fallback adapter.
+  - `transport.ts`: train, flight, bus normalization; rentals optional.
+  - `hotels.ts`, `rentals.ts`, `currency.ts`.
+  - `explore.ts`: wrappers around existing explore generators so routes share one implementation.
+- Create `src/lib/ai/itinerary.ts` ported from NexTrip `backend/tools/places/itinerary.py`:
+  - extract about `num_days * 2` places, capped at 30;
+  - LLM structured extraction with deterministic heuristic/page-heading fallback;
+  - LLM day assignment grouped by area with deterministic bucket fallback;
+  - slots from 09:00, 15 min same-area / 30 min cross-area buffers, 13:00 lunch break, max 3 places/day, free-day handling.
+- Normalize all tool results into JSON-safe shapes with per-tool `error` fields instead of throwing the whole request.
+
+**Done when**
+- Every tool works independently with mocked data and returns `{ data, error, source, cached }`.
+- Itinerary output is deterministic when the LLM is unavailable.
+- No place is duplicated by normalized name.
+
+---
+
+### 7.3 — Agents + upgraded `POST /api/ai/plan`
+
+**Goal:** Replace the single-shot prompt with a tool-calling orchestrator that degrades gracefully.
+
+**Tasks**
+- Create `src/lib/ai/agent.ts`:
+  - `TripPlanningAgent` with tools from 7.2 and instruction: call tools, do not invent facts, report partial failures.
+  - `ItineraryBuilderAgent` using structured schemas from 7.1.
+- Upgrade `src/app/api/ai/plan/route.ts`:
+  - accept `from_location`, explicit `travel_date`/`startDate`/`endDate`, `num_days`, `adults`, `cabin_class`, `currency`, `include_hotels`, `include_rentals`, `country_of_residence`, `interests[]`, plus existing `duration`/`budget`/`vibe`;
+  - run agent, itinerary, transport, weather via `Promise.allSettled` with timeouts;
+  - return `{ status: "success" | "partial", success, plan, itinerary, transport, weather, hotels, meta, error? }`;
+  - remove hardcoded "India"/INR assumptions from the prompt.
+- Add `GET /api/ai/health` for provider/config status only.
+
+**Done when**
+- A failed weather/transport provider still returns a usable itinerary with `status: "partial"`.
+- Generated plan is schema-validated and currency-aware.
+- `/api/ai/plan` has rate limit, cache, observability, and no direct Groq fetch.
+
+---
+
+### 7.4 — Plan persistence, refine, and transactional save
+
+**Goal:** Make plans editable/versioned instead of one-shot and reset-only.
+
+**Tasks**
+- Add SQL migration for `ai_plans`, `ai_plan_refinements`, `ai_generation_cache`, `travel_style_profiles`, `place_interactions`; extend `places` with `source`, `sustainability_score`, `season_scores`.
+  - follow patterns in `sql/supabase_places_migration.sql`, `sql/supabase_explore_search_migration.sql`
+- Add `POST /api/ai/plan/refine`: load an existing plan, apply `instruction`, write a new refinement version.
+- Add `GET /api/ai/plans/[planId]` for saved plan + refinement history with owner/member guard.
+- Add `POST /api/ai/plan/save`: atomically create trip + activities + persist plan; replace client-side loop and swallowed errors.
+  - `src/app/ai-planner/page.tsx:127-191`
+
+**Done when**
+- A generated plan can be reloaded, refined, versioned, and saved without losing earlier versions.
+- Non-owners cannot read or refine another user's plan.
+- Save failure is reported instead of silently ignoring failed activities.
+
+---
+
+### 7.5 — Planner UI rewire
+
+**Goal:** Expose the new contract in the wizard and result view.
+
+**Tasks**
+- Consume HeroSection query params in the planner.
+  - `src/components/HeroSection.tsx:19-24`
+- Extend inputs: origin, travel dates, days, adults, cabin class, currency, interests, hotel/rental toggles; keep duration/budget/vibe.
+  - `src/app/ai-planner/page.tsx:76-109,270-384`
+- Render dated day slots, places overview, transport cards, weather strip, hotel cards, warnings for partial data.
+  - `src/app/ai-planner/page.tsx:424-585`
+- Add Regenerate, Refine (instruction box), Save version, and Create trip actions; replace start-over-only flow.
   - `src/app/ai-planner/page.tsx:193-198,445-447,571-573`
-- Add optional live-data hooks for weather and prices used by prompts.
-  - `src/app/api/ai/plan/route.ts:70,83-84`
-- Harden category place generator: persist results, dedupe, cache, rate limit.
+- Route Create trip through `POST /api/ai/plan/save`.
+
+**Done when**
+- Every generated field has a visible source and the user can refine without losing the original.
+- Save/create trip uses the transactional endpoint.
+
+---
+
+### 7.6 — Explore AI hardening
+
+**Goal:** Apply the 7.1 foundation to all explore AI endpoints.
+
+**Tasks**
+- Harden `POST /api/explore/generate`: Zod validation, dedupe by `normalized_name`, persist to `places`, enrich images, cache by category.
   - `src/app/api/explore/generate/route.ts:34-216`
-- Add explicit rate limiting to single-place generator.
+- Harden `POST /api/explore/generate-place`: route-local rate limit, structured `state` extraction, cache-on-normalized-name, keep DB-first behaviour.
   - `src/app/api/explore/generate-place/route.ts:31-180`
-- Keep search DB-first; harden AI fallback dedupe/cache/rate-limit.
-  - `src/app/api/explore/search/route.ts:31-162`
-- Document Groq/provider env vars and fallback behaviour.
-  - `src/lib/groq.ts:70-136`
-  - `src/lib/explore-ai.ts:39-151`
-- AI-adjacent future items: travel-style quiz, collaborative filtering, seasonal recommendation scoring, sustainability scoring.
-  - Currently missing; do not implement elsewhere.
+- Harden `GET /api/explore/search`: single rate limiter, image enrichment for generated places, cache + dedupe.
+  - `src/app/api/explore/search/route.ts:31-162`, `src/lib/explore-ai.ts:169-182`
+- Make all three call `src/lib/ai/tools/places.ts` / shared prompts instead of duplicate Groq logic.
+  - `src/lib/groq.ts`, `src/lib/explore-ai.ts`, `src/lib/openai.ts`
+
+**Done when**
+- Generated places persist with images, no duplicates, and per-endpoint rate limits.
+- Search remains DB-first with a cached AI fallback.
+- No duplicated prompt/JSON-parsing code remains.
+
+---
+
+### 7.7 — Future AI features + Phase 7 verification
+
+**Goal:** Add the AI-adjacent features and close out the phase.
+
+**Tasks**
+- Travel-style quiz writing to `travel_style_profiles`, feeding planner prompts.
+- Collaborative filtering from `place_interactions`.
+- Seasonal recommendation scoring from `places.season_scores`.
+- Sustainability scoring from `places.sustainability_score`, surfaced in place cards and ranking.
+- Final cleanup: remove unused `openai` package if confirmed unused; ensure all AI logic lives in `src/lib/ai` and Phase 7 routes.
+- Verification matrix: `/api/ai/plan`, refine, save, plan read, health, all explore AI endpoints, mocked provider failures, rate-limit responses 429, cache hits, dedupe.
+- Run `npx tsc --noEmit --pretty false` and `npm run build`.
 
 **Done when**
 - Every AI endpoint has persistence/dedupe/rate-limit/caching behaviour.

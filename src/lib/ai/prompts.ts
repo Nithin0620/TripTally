@@ -1,0 +1,112 @@
+export const PROMPT_VERSION = '2026-11-29.1';
+
+export const PLANNER_SYSTEM_PROMPT =
+  'You are a meticulous travel planner. Use supplied tool data when available, never invent facts, and clearly mark any section backed by incomplete data. Return only requested structured output.';
+
+export const ITINERARY_SYSTEM_PROMPT =
+  'You are a day-by-day itinerary planner. Only use places supplied in the prompt. Group nearby places, respect time slots, and keep place names exactly as given.';
+
+export const PLACE_GUIDE_SYSTEM_PROMPT =
+  'You are a travel guide writer. Return detailed, accurate, well-structured travel information. Use the requested schema and avoid markdown or extra commentary.';
+
+export const PLACE_CATEGORY_SYSTEM_PROMPT =
+  'You generate destination recommendation lists. Return only the requested structured output with detailed, factual content.';
+
+export const GENERIC_JSON_SYSTEM_PROMPT =
+  'You are a structured data generator. Respond with valid JSON only, without markdown fences or explanatory text.';
+
+export interface PlannerPromptInput {
+  destination: string;
+  country?: string;
+  fromLocation?: string;
+  travelDate?: string;
+  returnDate?: string;
+  numDays?: number;
+  adults?: number;
+  cabinClass?: string;
+  currency?: string;
+  duration?: string;
+  budget?: string;
+  vibe?: string;
+  interests?: string[];
+  includeHotels?: boolean;
+  includeRentals?: boolean;
+  notes?: string[];
+}
+
+export function buildPlannerPrompt(input: PlannerPromptInput): string {
+  const lines = [
+    `Destination: ${input.destination}`,
+    input.country ? `Country context: ${input.country}` : '',
+    input.fromLocation ? `Starting from: ${input.fromLocation}` : '',
+    input.travelDate ? `Travel date: ${input.travelDate}` : '',
+    input.returnDate ? `Return date: ${input.returnDate}` : '',
+    input.numDays ? `Duration: ${input.numDays} days` : input.duration ? `Duration: ${input.duration}` : '',
+    input.adults ? `Travellers: ${input.adults}` : '',
+    input.cabinClass ? `Cabin class: ${input.cabinClass}` : '',
+    input.currency ? `Display currency: ${input.currency}` : '',
+    input.budget ? `Budget: ${input.budget}` : '',
+    input.vibe ? `Travel style: ${input.vibe}` : '',
+    input.interests?.length ? `Interests: ${input.interests.join(', ')}` : '',
+    `Include hotels: ${input.includeHotels ? 'yes' : 'no'}`,
+    `Include car rentals: ${input.includeRentals ? 'yes' : 'no'}`,
+  ].filter(Boolean);
+
+  if (input.notes?.length) {
+    lines.push(`Provider notes: ${input.notes.join(' | ')}`);
+  }
+
+  lines.push(
+    'Build an overview, realistic day-by-day activities with timings and costs, practical tips, and an estimated total budget in the requested currency.',
+    'Each day should have 3-5 activities with realistic timings, a mix of sightseeing, food, and experiences, popular landmarks, hidden gems, and concise helpful descriptions.'
+  );
+
+  return lines.join('\n');
+}
+
+export function buildItineraryPrompt(
+  destination: string,
+  places: Array<{ name: string; area?: string; duration_minutes?: number; description?: string }>,
+  numDays: number
+): string {
+  const placeLines = places.map((place, index) => {
+    const parts = [`${index + 1}. ${place.name}`];
+    if (place.area) parts.push(`area: ${place.area}`);
+    if (place.duration_minutes) parts.push(`duration: ${place.duration_minutes} minutes`);
+    if (place.description) parts.push(`notes: ${place.description}`);
+    return parts.join(' | ');
+  });
+
+  return [
+    `Plan a ${numDays}-day trip in ${destination}.`,
+    `Available places:\n${placeLines.join('\n')}`,
+    'Assign every place to exactly one day, group nearby areas together, keep names unchanged, and use no more than three places per day.',
+  ].join('\n\n');
+}
+
+export function buildPlaceGuidePrompt(placeName: string): string {
+  return [
+    `Generate a comprehensive travel guide for ${placeName}.`,
+    'Return the requested fields with concise, factual content.',
+    'Include five top attractions, three hotels across price ranges, and three restaurants.',
+  ].join('\n');
+}
+
+export function buildPlaceCategoryPrompt(category: string): string {
+  return [
+    `Generate 5 unique travel destinations in India under the "${category}" category.`,
+    'For each destination provide a 200-250 word description highlighting unique features, attractions, and what makes it special.',
+    'Use different states and attractions for variety, realistic budget estimates, and engaging, inspiring language.',
+  ].join('\n');
+}
+
+export function buildPlaceSearchPrompt(searchQuery: string, category?: string): string {
+  return [
+    `Generate travel destination information for "${searchQuery}".`,
+    category ? `Prefer this category if it fits: ${category}.` : '',
+    'Use realistic descriptions, budgets, and durations.',
+    'Include three hotels and three restaurants.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}

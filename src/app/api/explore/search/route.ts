@@ -26,6 +26,7 @@
  */
 
 import { NextResponse, NextRequest } from 'next/server';
+import { isAIConfigured } from '@/lib/ai/provider';
 import { searchPlacesByQuery, savePlaceToDB, getPlaceByName } from '@/lib/places-db';
 import { generatePlaceWithAI, transformGeneratedPlaceToDBFormat } from '@/lib/explore-ai';
 import { createRateLimiter } from '@/middleware/rate-limit';
@@ -101,8 +102,8 @@ export async function GET(request: NextRequest) {
     console.log(`[Search] No database results for "${query}", attempting AI generation...`);
 
     // STEP 3: Check if AI is configured before attempting generation
-    if (!process.env.GROQ_API_KEY) {
-      console.log('[Search] Groq API not configured, returning empty results');
+    if (!isAIConfigured()) {
+      console.log('[Search] AI provider not configured, returning empty results');
       return NextResponse.json({
         success: true,
         data: [],
