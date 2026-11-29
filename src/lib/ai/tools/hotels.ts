@@ -1,0 +1,70 @@
+import { getPlaceByName } from '@/lib/places-db';
+import { hotelStaySchema, type AIToolResult, type HotelStay } from '../schemas';
+import { safeToolError, toolResult, toolSuccess, withToolCache } from './types';
+
+export type HotelFetcher = (
+  destination: string,
+  checkIn?: string,
+  checkOut?: string
+) => Promise<HotelStay[]>;
+
+export interface HotelToolOptions {
+  limit?: number;
+  fetchHotels?: HotelFetcher;
+}
+
+function normalizeHotels(hotels: HotelStay[], limit: number): HotelStay[] {
+  const seen = new Set<string>();
+  return hotels
+    .map((hotel) => hotelStaySchema.parse(hotel))
+    .filter((hotel) => {
+      const key = hotel.name.trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, limit);
+}
+
+export async function findHotels(
+  destination: string,
+  checkIn?: string,
+  checkOut?: string,
+  options: HotelToolOptions = {}
+): Promise<AIToolResult<HotelStay[]>> {
+  const limit = Math.max(1, Math.min(options.limit ?? 4, 12));
+
+  return withToolCache(
+    'hotels',
+    { destination, checkIn, checkOut, limit },
+    async () => {
+      try {
+        if (options.fetchHotels) {
+          const fetched = await options.fetchHotels(destination, checkIn, checkOut);
+          return toolSuccess(normalizeHotels(fetched, limit), 'provider');
+        }
+
+        const place = await getPlaceByName(destination);
+        const hotels = normalizeHotels(
+          (place?.hotels ?? []).map((hotel) => ({
+            name: hotel.name,
+            description: hotel.description || '',
+            price_range: hotel.price_range || '',
+            image: hotel.image || undefined,
+          })),
+          limit
+        );
+
+        if (hotels.length) {
+          return toolSuccess(hotels, 'database');
+        }
+        return toolResult([], 'none', { error: 'Hotel data unavailable' });
+      } catch (error) {
+        return toolResult<HotelStay[]>([], 'hotels', {
+          error: safeToolError(error, 'Hotel lookup failed'),
+        });
+      }
+    },
+    3600
+  );
+}

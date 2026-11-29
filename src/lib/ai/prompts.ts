@@ -64,6 +64,33 @@ export function buildPlannerPrompt(input: PlannerPromptInput): string {
   return lines.join('\n');
 }
 
+export interface ItineraryPageInput {
+  title?: string;
+  content?: string;
+}
+
+export function buildPlaceExtractionPrompt(
+  destination: string,
+  pages: ItineraryPageInput[],
+  target: number
+): string {
+  const source = pages
+    .map((page, index) => {
+      const parts = [page.title ? `Page ${index + 1}: ${page.title}` : `Page ${index + 1}`];
+      if (page.content) parts.push(page.content.slice(0, 1200));
+      return parts.join('\n');
+    })
+    .filter(Boolean)
+    .join('\n\n');
+
+  return [
+    `Extract up to ${target} distinct places for a trip to ${destination}.`,
+    source ? `Use only these sources:\n${source}` : 'Use well-known places in the destination.',
+    'Give each place a concise name, an area, a duration in minutes between 45 and 240, and a short description.',
+    'Never repeat a place with the same normalized name.',
+  ].join('\n\n');
+}
+
 export function buildItineraryPrompt(
   destination: string,
   places: Array<{ name: string; area?: string; duration_minutes?: number; description?: string }>,

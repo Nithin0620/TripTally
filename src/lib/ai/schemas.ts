@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 export const aiCurrencySchema = z.enum(['INR', 'USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY']);
 export const aiCabinClassSchema = z.enum(['economy', 'premium_economy', 'business', 'first']);
+
+export type AICurrency = z.infer<typeof aiCurrencySchema>;
+export type AICabinClass = z.infer<typeof aiCabinClassSchema>;
 export const placeCategorySchema = z.enum(['Beaches', 'Mountains', 'Cities', 'Spiritual', 'Luxury']);
 
 export const planRequestSchema = z.object({
@@ -113,6 +116,57 @@ export const toolResultSchema = z.object({
   source: z.string().optional(),
   cached: z.boolean().optional(),
 });
+
+export type AIToolResult<T> = Omit<z.infer<typeof toolResultSchema>, 'data'> & { data: T };
+
+export const weatherSnapshotSchema = z.object({
+  location: z.string(),
+  date: z.string().optional(),
+  temperature_celsius: z.number().nullable(),
+  condition: z.string(),
+  humidity: z.number().nullable(),
+  wind_kph: z.number().nullable(),
+});
+
+export const transportOptionSchema = z.object({
+  mode: z.enum(['train', 'flight', 'bus']),
+  provider: z.string(),
+  from: z.string(),
+  to: z.string(),
+  duration_minutes: z.number().int().positive(),
+  price: z.number().nullable(),
+  currency: aiCurrencySchema,
+  notes: z.string(),
+});
+
+export const hotelStaySchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  price_range: z.string(),
+  image: z.string().optional(),
+});
+
+export const rentalOptionSchema = z.object({
+  company: z.string(),
+  vehicle_type: z.string(),
+  price_per_day: z.number().nullable(),
+  currency: aiCurrencySchema,
+  notes: z.string(),
+});
+
+export const currencyConversionSchema = z.object({
+  amount: z.number(),
+  from: aiCurrencySchema,
+  to: aiCurrencySchema,
+  rate: z.number().nullable(),
+  converted_amount: z.number().nullable(),
+});
+
+export type WeatherSnapshot = z.infer<typeof weatherSnapshotSchema>;
+export type TransportOption = z.infer<typeof transportOptionSchema>;
+export type HotelStay = z.infer<typeof hotelStaySchema>;
+export type RentalOption = z.infer<typeof rentalOptionSchema>;
+export type CurrencyConversion = z.infer<typeof currencyConversionSchema>;
 
 export const placeGuideSchema = z.object({
   introduction: z.string(),
