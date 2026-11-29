@@ -307,3 +307,26 @@ export const savePlanRequestSchema = z.object({
   startDate: z.string().trim().optional(),
   endDate: z.string().trim().optional(),
 });
+
+export const tripAssistantRequestSchema = z.object({
+  question: z.string().trim().min(3).max(1000),
+});
+
+export const tripAssistantSuggestionSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  detail: z.string().trim().min(1).max(600),
+  type: z.enum(['activity', 'food', 'transport', 'budget', 'general']),
+  placeName: z.string().trim().max(160).optional(),
+  estimatedCost: z.string().trim().max(80).optional(),
+  source: z.enum(['trip-context', 'places', 'weather', 'hotels', 'rentals', 'model']),
+});
+
+export const tripAssistantResponseSchema = z.object({
+  answer: z.string().trim().min(1).max(2500),
+  suggestions: z.array(tripAssistantSuggestionSchema).max(5).default([]),
+  warnings: z.array(z.string().trim().max(200)).max(5).default([]),
+});
+
+export type TripAssistantRequest = z.infer<typeof tripAssistantRequestSchema>;
+export type TripAssistantSuggestion = z.infer<typeof tripAssistantSuggestionSchema>;
+export type TripAssistantResponse = z.infer<typeof tripAssistantResponseSchema>;

@@ -1,4 +1,4 @@
-export const PROMPT_VERSION = '2026-11-29.6';
+export const PROMPT_VERSION = '2026-11-29.7';
 
 export const PLANNER_SYSTEM_PROMPT =
   'You are a meticulous travel planner. Use supplied tool data when available, never invent facts, and clearly mark any section backed by incomplete data. Return only requested structured output.';
@@ -11,6 +11,9 @@ export const TRIP_AGENT_SYSTEM_PROMPT =
 
 export const ITINERARY_SYSTEM_PROMPT =
   'You are a day-by-day itinerary planner. Only use places supplied in the prompt. Group nearby places, respect time slots, and keep place names exactly as given.';
+
+export const TRIP_ASSISTANT_SYSTEM_PROMPT =
+  'You are a read-only assistant inside an existing trip. Answer the member question using only the supplied trip context and tool data. Never invent prices, weather, availability, distances, or place names. Do not claim you changed the trip. Give concise, practical advice and use tool-derived facts with their source labels. If data is missing or partial, say so in warnings.';
 
 export const PLACE_GUIDE_SYSTEM_PROMPT =
   'You are a travel guide writer. Return detailed, accurate, well-structured travel information. Always identify the Indian state or union territory in the state field. Use the requested schema and avoid markdown or extra commentary.';
@@ -220,6 +223,38 @@ export function buildRefinementPrompt(input: RefinementPromptInput): string {
       : '',
     'Return the complete updated plan in the requested schema, not a patch or explanation.',
     'Preserve all details not affected by the refinement request.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export interface TripAssistantPromptInput {
+  question: string;
+  trip: unknown;
+  places?: unknown;
+  weather?: unknown;
+  hotels?: unknown;
+  rentals?: unknown;
+  toolWarnings?: string[];
+}
+
+export function buildTripAssistantPrompt(input: TripAssistantPromptInput): string {
+  return [
+    `Member question: ${input.question}`,
+    `Trip context:\n${JSON.stringify(input.trip)}`,
+    input.places ? `Place search results:\n${JSON.stringify(input.places)}` : '',
+    input.weather ? `Weather data:\n${JSON.stringify(input.weather)}` : '',
+    input.hotels ? `Hotel results:\n${JSON.stringify(input.hotels)}` : '',
+    input.rentals ? `Rental results:\n${JSON.stringify(input.rentals)}` : '',
+    input.toolWarnings?.length
+      ? `Tool warnings:\n${JSON.stringify(input.toolWarnings)}`
+      : '',
+    'Answer directly in the answer field.',
+    'Return at most 5 suggestions when the member would benefit from concrete next steps.',
+    'Use source "places" for place-search facts, "weather" for weather facts, "hotels" or "rentals" for those tools, "trip-context" for existing trip details, and "model" only for general advice not backed by tool data.',
+    'Set placeName only when the suggestion points to a specific place from the supplied data.',
+    'Set estimatedCost only when supplied by tool data; otherwise omit it.',
+    'Put missing or partial data caveats in warnings, not in the answer.',
   ]
     .filter(Boolean)
     .join('\n\n');

@@ -20,13 +20,20 @@ import TripActivityMap from "@/components/trips/TripActivityMap";
 import EditActivityModal from "@/components/trips/EditActivityModal";
 import AddActivityModal from "@/components/trips/AddActivityModal";
 import TripChatDrawer from "@/components/trips/TripChatDrawer";
+import TripAIAssistantDrawer from "@/components/trips/TripAIAssistantDrawer";
 import InviteLinkModal from "@/components/trips/InviteLinkModal";
 import ActivityReorderList from "@/components/trips/ActivityReorderList";
 import MembersPanel from "@/components/trips/MembersPanel";
 import TripActivityFeed from "@/components/trips/TripActivityFeed";
 import RealtimePresence from "@/components/trips/RealtimePresence";
 import { useRealtimeTrip } from "@/hooks/useRealtimeTrip";
-import { tripsApi, activitiesApi, expensesApi, settlementApi } from "@/lib/api";
+import {
+  tripsApi,
+  activitiesApi,
+  expensesApi,
+  settlementApi,
+  type TripAISuggestion,
+} from "@/lib/api";
 import { Trip, Activity, Expense, Settlement, TripRole } from "@/types";
 import { convertAmount, DEFAULT_CURRENCY, formatAmount } from "@/utils/currency";
 import {
@@ -60,6 +67,7 @@ import {
   ChevronDown,
   FileText,
   MessageCircle,
+  Sparkles,
   UserPlus
 } from "lucide-react";
 
@@ -84,6 +92,11 @@ export default function TripDetailsPage() {
   const [defaultActivityDate, setDefaultActivityDate] = useState<string | undefined>(undefined);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showChat, setShowChat] = useState(false);
+  const [showAIAssistant, setShowAIAssistant] = useState(false);
+  const [aiInitialQuestion, setAiInitialQuestion] = useState<string | undefined>(undefined);
+  const [aiActivitySuggestion, setAiActivitySuggestion] = useState<
+    { title?: string; location?: string; notes?: string; date?: string; category?: string } | undefined
+  >(undefined);
   const [showInviteLink, setShowInviteLink] = useState(false);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [showEditTrip, setShowEditTrip] = useState(false);
@@ -269,6 +282,36 @@ export default function TripDetailsPage() {
     { key: "people" as const, label: "People & Activity", icon: Users },
   ];
 
+  const openAIAssistant = (question?: string) => {
+    setAiInitialQuestion(question);
+    setShowAIAssistant(true);
+  };
+
+  const handleAddAISuggestion = (suggestion: TripAISuggestion) => {
+    const category =
+      suggestion.type === "food"
+        ? "Food & Dining"
+        : suggestion.type === "transport"
+          ? "Transport"
+          : "Sightseeing";
+    const notes = [
+      suggestion.detail,
+      suggestion.estimatedCost ? `Estimated cost: ${suggestion.estimatedCost}.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    setAiActivitySuggestion({
+      title: suggestion.title,
+      location: suggestion.placeName || "",
+      notes,
+      category,
+    });
+    setDefaultActivityDate(undefined);
+    setShowAIAssistant(false);
+    setShowAddActivity(true);
+  };
+
   return (
     <>
       <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -289,6 +332,14 @@ export default function TripDetailsPage() {
               isConnected={isConnected}
               currentUserId={user?.id}
             />
+            <Button
+              variant="secondary"
+              onClick={() => openAIAssistant()}
+              className="text-xs py-2 px-3 gap-1.5 border-violet-200 text-violet-700 hover:text-violet-800"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Ask AI</span>
+            </Button>
             <Button
               variant="secondary"
               onClick={() => setShowChat(true)}
@@ -509,6 +560,32 @@ export default function TripDetailsPage() {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
+              <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">Suggest improvements with AI</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Review this itinerary, spot gaps, and find ideas grounded in your trip.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    openAIAssistant(
+                      `Review the itinerary for ${trip.title || trip.destination || "this trip"} and suggest concrete improvements`
+                    )
+                  }
+                  className="shrink-0 border-violet-200 text-xs py-2 px-3 gap-1.5 text-violet-700 hover:text-violet-800"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Suggest improvements</span>
+                </Button>
+              </div>
+
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900">Timeline & Daily Schedule</h2>
@@ -964,14 +1041,17 @@ export default function TripDetailsPage() {
             startDate={trip.start_date}
             endDate={trip.end_date}
             destination={trip.destination}
+            initialSuggestion={aiActivitySuggestion}
             onClose={() => {
               setShowAddActivity(false);
               setDefaultActivityDate(undefined);
+              setAiActivitySuggestion(undefined);
             }}
             onSuccess={(newActivity) => {
               setActivities((prev) => [...prev, newActivity]);
               setShowAddActivity(false);
               setDefaultActivityDate(undefined);
+              setAiActivitySuggestion(undefined);
             }}
             showToast={showToast}
           />
@@ -984,6 +1064,19 @@ export default function TripDetailsPage() {
             currentUserId={user?.id}
             currentUserName={user?.name || user?.email}
             onClose={() => setShowChat(false)}
+            showToast={showToast}
+          />
+        )}
+
+        {showAIAssistant && (
+          <TripAIAssistantDrawer
+            tripId={tripId}
+            tripTitle={trip.title}
+            destination={trip.destination}
+            initialQuestion={aiInitialQuestion}
+            canEdit={canEditTrip}
+            onClose={() => setShowAIAssistant(false)}
+            onAddSuggestion={handleAddAISuggestion}
             showToast={showToast}
           />
         )}
