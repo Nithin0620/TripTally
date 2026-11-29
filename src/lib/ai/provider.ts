@@ -1,6 +1,6 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createGroq } from '@ai-sdk/groq';
-import { generateText, Output, type ModelMessage } from 'ai';
+import { generateText, isStepCount, Output, type ModelMessage, type ToolSet } from 'ai';
 import { z } from 'zod';
 import {
   createAIRequestContext,
@@ -45,6 +45,12 @@ interface AIVisionOptions {
   timeoutMs?: number;
   retries?: number;
   kind?: string;
+}
+
+export interface AIToolRunOptions extends AIRunOptions {
+  tools: ToolSet;
+  stopAfterSteps?: number;
+  groqModelId?: string;
 }
 
 interface AIRunSettings {
@@ -267,6 +273,34 @@ export async function generateAIVisionObject<TSchema extends z.ZodTypeAny>(
       timeoutMs: options.timeoutMs,
       retries: options.retries,
       kind: options.kind ?? 'ai.vision',
+      groqModelId: options.groqModelId,
+    }
+  );
+}
+
+export async function generateAIWithTools<T>(
+  options: AIToolRunOptions
+): Promise<AIResult<T>> {
+  return runWithFallback(
+    async (model, signal) => {
+      const response = await generateText({
+        model,
+        system: options.system,
+        prompt: options.prompt,
+        tools: options.tools,
+        toolChoice: 'auto',
+        stopWhen: isStepCount(options.stopAfterSteps ?? 3),
+        temperature: options.temperature ?? 0.1,
+        maxOutputTokens: options.maxOutputTokens,
+        maxRetries: 0,
+        abortSignal: signal,
+      });
+      return { data: response as unknown as T, usage: response.usage };
+    },
+    {
+      timeoutMs: options.timeoutMs,
+      retries: options.retries,
+      kind: options.kind ?? 'ai.tools',
       groqModelId: options.groqModelId,
     }
   );

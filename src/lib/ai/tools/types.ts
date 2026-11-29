@@ -33,7 +33,7 @@ export function toolFailure<T>(
   source: string,
   cached = false
 ): AIToolResult<T> {
-  return toolResult(undefined as unknown as T, source, { error, cached });
+  return toolResult(null as unknown as T, source, { error, cached });
 }
 
 export async function withToolCache<T>(

@@ -1,7 +1,10 @@
-export const PROMPT_VERSION = '2026-11-29.1';
+export const PROMPT_VERSION = '2026-11-29.2';
 
 export const PLANNER_SYSTEM_PROMPT =
   'You are a meticulous travel planner. Use supplied tool data when available, never invent facts, and clearly mark any section backed by incomplete data. Return only requested structured output.';
+
+export const TRIP_AGENT_SYSTEM_PROMPT =
+  'You are a travel research coordinator. Call only the tools that are needed, never invent factual data, and keep tool results concise. If a tool reports partial data, say so in your final notes.';
 
 export const ITINERARY_SYSTEM_PROMPT =
   'You are a day-by-day itinerary planner. Only use places supplied in the prompt. Group nearby places, respect time slots, and keep place names exactly as given.';
@@ -60,6 +63,23 @@ export function buildPlannerPrompt(input: PlannerPromptInput): string {
     'Build an overview, realistic day-by-day activities with timings and costs, practical tips, and an estimated total budget in the requested currency.',
     'Each day should have 3-5 activities with realistic timings, a mix of sightseeing, food, and experiences, popular landmarks, hidden gems, and concise helpful descriptions.'
   );
+
+  return lines.join('\n');
+}
+
+export function buildTripAgentPrompt(input: PlannerPromptInput): string {
+  const lines = [
+    `Research a trip to ${input.destination}.`,
+    input.country ? `Country context: ${input.country}.` : '',
+    input.fromLocation ? `Travelling from ${input.fromLocation}.` : '',
+    input.travelDate ? `Travel date: ${input.travelDate}.` : '',
+    input.numDays ? `Trip length: ${input.numDays} days.` : '',
+    input.currency ? `Currency: ${input.currency}.` : '',
+    input.interests?.length ? `Interests: ${input.interests.join(', ')}.` : '',
+    input.includeHotels ? 'Hotel research is requested.' : '',
+    input.includeRentals ? 'Rental research is requested.' : '',
+    'Call the smallest useful set of tools, then stop and summarize any gaps.',
+  ].filter(Boolean);
 
   return lines.join('\n');
 }
