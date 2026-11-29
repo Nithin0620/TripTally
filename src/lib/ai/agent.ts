@@ -193,9 +193,13 @@ export function createAgentToolSet(dependencies: AgentDependencies) {
         destination: z.string().min(1),
         check_in: z.string().optional(),
         check_out: z.string().optional(),
+        adults: z.number().int().min(1).max(20).optional(),
+        currency: aiCurrencySchema.optional(),
       }),
-      execute: async ({ destination, check_in, check_out }) =>
-        safeTool('hotels', () => dependencies.findHotels(destination, check_in, check_out)),
+      execute: async ({ destination, check_in, check_out, adults, currency }) =>
+        safeTool('hotels', () =>
+          dependencies.findHotels(destination, check_in, check_out, { adults, currency })
+        ),
     }),
     get_rentals: tool({
       description: 'Find rental vehicle options in the destination when requested.',
@@ -204,10 +208,28 @@ export function createAgentToolSet(dependencies: AgentDependencies) {
         currency: aiCurrencySchema.optional(),
         pickup: z.string().optional(),
         dropoff: z.string().optional(),
+        pickup_date: z.string().optional(),
+        dropoff_date: z.string().optional(),
+        country_of_residence: z.string().optional(),
       }),
-      execute: async ({ destination, currency, pickup, dropoff }) =>
+      execute: async ({
+        destination,
+        currency,
+        pickup,
+        dropoff,
+        pickup_date,
+        dropoff_date,
+        country_of_residence,
+      }) =>
         safeTool('rentals', () =>
-          dependencies.findRentals(destination, { currency, pickup, dropoff })
+          dependencies.findRentals(destination, {
+            currency,
+            pickup,
+            dropoff,
+            pickupDate: pickup_date,
+            dropoffDate: dropoff_date,
+            countryOfResidence: country_of_residence,
+          })
         ),
     }),
     convert_currency: tool({
@@ -294,18 +316,34 @@ export class TripPlanningAgent {
               currency,
               cabinClass: input.cabin_class,
               adults: input.adults,
+              travelDate: input.travel_date ?? input.startDate,
+              countryOfResidence: input.country_of_residence,
             })
           )
         : Promise.resolve(
             toolResult([], 'none', { error: 'Origin not supplied' }) as AIToolResult<unknown>
           ),
       hotels: input.include_hotels
-        ? safeTool('hotels', () => this.dependencies.findHotels(input.destination))
+        ? safeTool('hotels', () =>
+            this.dependencies.findHotels(
+              input.destination,
+              input.travel_date ?? input.startDate,
+              input.return_date ?? input.endDate,
+              { currency, adults: input.adults }
+            )
+          )
         : Promise.resolve(
             toolResult([], 'skipped', { error: 'Hotels not requested' }) as AIToolResult<unknown>
           ),
       rentals: input.include_rentals
-        ? safeTool('rentals', () => this.dependencies.findRentals(input.destination, { currency }))
+        ? safeTool('rentals', () =>
+            this.dependencies.findRentals(input.destination, {
+              currency,
+              pickupDate: input.travel_date ?? input.startDate,
+              dropoffDate: input.return_date ?? input.endDate,
+              countryOfResidence: input.country_of_residence,
+            })
+          )
         : Promise.resolve(
             toolResult([], 'skipped', { error: 'Rentals not requested' }) as AIToolResult<unknown>
           ),

@@ -1,5 +1,14 @@
 import { getPlaceByName } from '@/lib/places-db';
-import { hotelStaySchema, type AIToolResult, type HotelStay } from '../schemas';
+import {
+  hotelStaySchema,
+  type AICurrency,
+  type AIToolResult,
+  type HotelStay,
+} from '../schemas';
+import {
+  fetchRapidApiHotels,
+  isRapidApiConfigured,
+} from '../providers/rapidapi';
 import { safeToolError, toolResult, toolSuccess, withToolCache } from './types';
 
 export type HotelFetcher = (
@@ -11,6 +20,8 @@ export type HotelFetcher = (
 export interface HotelToolOptions {
   limit?: number;
   fetchHotels?: HotelFetcher;
+  adults?: number;
+  currency?: AICurrency;
 }
 
 function normalizeHotels(hotels: HotelStay[], limit: number): HotelStay[] {
@@ -44,6 +55,24 @@ export async function findHotels(
           return toolSuccess(normalizeHotels(fetched, limit), 'provider');
         }
 
+        let liveError: string | null = null;
+        if (isRapidApiConfigured()) {
+          try {
+            const fetched = await fetchRapidApiHotels(destination, {
+              checkIn,
+              checkOut,
+              adults: options.adults,
+              currency: options.currency,
+            });
+            const hotels = normalizeHotels(fetched, limit);
+            if (hotels.length) {
+              return toolSuccess(hotels, 'provider');
+            }
+          } catch (error) {
+            liveError = safeToolError(error, 'Live hotel lookup failed');
+          }
+        }
+
         const place = await getPlaceByName(destination);
         const hotels = normalizeHotels(
           (place?.hotels ?? []).map((hotel) => ({
@@ -56,9 +85,11 @@ export async function findHotels(
         );
 
         if (hotels.length) {
-          return toolSuccess(hotels, 'database');
+          return toolResult(hotels, 'database', { error: liveError });
         }
-        return toolResult([], 'none', { error: 'Hotel data unavailable' });
+        return toolResult([], 'none', {
+          error: liveError ?? 'Hotel data unavailable',
+        });
       } catch (error) {
         return toolResult<HotelStay[]>([], 'hotels', {
           error: safeToolError(error, 'Hotel lookup failed'),

@@ -179,6 +179,8 @@ export async function POST(request: NextRequest) {
                 currency,
                 cabinClass: input.cabin_class,
                 adults: input.adults,
+                travelDate,
+                countryOfResidence: input.country_of_residence,
               })
             : Promise.resolve(
                 toolResult([], 'none', { error: 'Origin not supplied' }) as AIToolResult<

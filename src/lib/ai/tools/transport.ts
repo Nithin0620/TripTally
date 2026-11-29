@@ -5,6 +5,12 @@ import {
   type AIToolResult,
   type TransportOption,
 } from '../schemas';
+import {
+  fetchRapidApiBuses,
+  fetchRapidApiFlights,
+  fetchRapidApiTrains,
+  isRapidApiConfigured,
+} from '../providers/rapidapi';
 import { safeToolError, toolResult, toolSuccess, withToolCache } from './types';
 
 export type TransportFetcher = (
@@ -17,6 +23,8 @@ export interface TransportToolOptions {
   currency?: AICurrency;
   cabinClass?: AICabinClass;
   adults?: number;
+  travelDate?: string;
+  countryOfResidence?: string;
   fetchTransport?: TransportFetcher;
 }
 
@@ -71,6 +79,40 @@ function dedupeOptions(options: TransportOption[]): TransportOption[] {
   });
 }
 
+async function fetchLiveTransport(
+  from: string,
+  to: string,
+  options: TransportToolOptions
+): Promise<{ data: TransportOption[]; errors: string[] }> {
+  const providerOptions = {
+    travelDate: options.travelDate,
+    currency: options.currency ?? 'INR',
+    cabinClass: options.cabinClass ?? 'economy',
+    adults: options.adults ?? 1,
+    countryOfResidence: options.countryOfResidence,
+  };
+  const providers = [
+    ['flight', fetchRapidApiFlights(from, to, providerOptions)],
+    ['train', fetchRapidApiTrains(from, to, providerOptions)],
+    ['bus', fetchRapidApiBuses(from, to, providerOptions)],
+  ] as const;
+
+  const settled = await Promise.allSettled(providers.map(([, promise]) => promise));
+  const data: TransportOption[] = [];
+  const errors: string[] = [];
+
+  settled.forEach((result, index) => {
+    const name = providers[index][0];
+    if (result.status === 'fulfilled') {
+      data.push(...result.value);
+    } else {
+      errors.push(`${name} lookup failed`);
+    }
+  });
+
+  return { data: dedupeOptions(data), errors };
+}
+
 export async function getTransportOptions(
   from: string | undefined,
   to: string,
@@ -90,7 +132,15 @@ export async function getTransportOptions(
 
   return withToolCache(
     'transport',
-    { from, to, currency, cabinClass, adults },
+    {
+      from,
+      to,
+      currency,
+      cabinClass,
+      adults,
+      travelDate: options.travelDate,
+      countryOfResidence: options.countryOfResidence,
+    },
     async () => {
       try {
         if (options.fetchTransport) {
@@ -101,6 +151,15 @@ export async function getTransportOptions(
           });
           const parsed = dedupeOptions(fetched.map((option) => transportOptionSchema.parse(option)));
           return toolSuccess(parsed, 'provider');
+        }
+
+        if (isRapidApiConfigured()) {
+          const live = await fetchLiveTransport(from as string, to, options);
+          if (live.data.length) {
+            return toolResult(live.data, 'provider', {
+              error: live.errors.length ? live.errors.join('; ') : null,
+            });
+          }
         }
 
         return toolResult(

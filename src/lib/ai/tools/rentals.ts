@@ -4,6 +4,10 @@ import {
   type AIToolResult,
   type RentalOption,
 } from '../schemas';
+import {
+  fetchRapidApiRentals,
+  isRapidApiConfigured,
+} from '../providers/rapidapi';
 import { safeToolError, toolResult, toolSuccess, withToolCache } from './types';
 
 export type RentalFetcher = (
@@ -15,6 +19,9 @@ export interface RentalToolOptions {
   currency?: AICurrency;
   pickup?: string;
   dropoff?: string;
+  pickupDate?: string;
+  dropoffDate?: string;
+  countryOfResidence?: string;
   fetchRentals?: RentalFetcher;
 }
 
@@ -58,6 +65,26 @@ export async function findRentals(
             currency,
           });
           return toolSuccess(normalizeRentals(fetched, currency), 'provider');
+        }
+
+        if (isRapidApiConfigured()) {
+          try {
+            const fetched = await fetchRapidApiRentals(destination, {
+              pickup: options.pickup,
+              pickupDate: options.pickupDate,
+              dropoffDate: options.dropoffDate,
+              currency,
+              countryOfResidence: options.countryOfResidence,
+            });
+            const rentals = normalizeRentals(fetched, currency);
+            if (rentals.length) {
+              return toolSuccess(rentals, 'provider');
+            }
+          } catch (error) {
+            return toolResult([], 'none', {
+              error: safeToolError(error, 'Live rental lookup failed'),
+            });
+          }
         }
 
         return toolResult([], 'none', { error: 'Live rental pricing unavailable' });
