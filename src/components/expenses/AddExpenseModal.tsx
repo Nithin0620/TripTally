@@ -72,9 +72,12 @@ export default function AddExpenseModal({
 
       const members = response.data.members || [];
       const users: CurrentUser[] = members
-        .map((m: any) => (Array.isArray(m.user) ? m.user[0] : m.user))
-        .filter(Boolean)
-        .sort((a: any, b: any) => (a.name || "").localeCompare(b.name || ""));
+        .map((m: any) => {
+          const u = Array.isArray(m.user) ? m.user[0] : (m.user || (Array.isArray(m.users) ? m.users[0] : m.users));
+          return u ? { id: u.id || m.user_id, name: u.name || u.email?.split("@")[0] || "Member", email: u.email || "" } : null;
+        })
+        .filter(Boolean) as CurrentUser[];
+      users.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
       setTripMembers(users);
 

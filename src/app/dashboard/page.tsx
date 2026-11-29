@@ -56,7 +56,11 @@ export default function DashboardPage() {
       if (response.error) {
         showToast(response.error, "error");
       } else if (response.data?.trips) {
-        setTrips(response.data.trips);
+        const rawTrips = (response.data.trips as any[]) || [];
+        const normalized = rawTrips
+          .filter(Boolean)
+          .map((t: any) => (t.trips ? { ...t.trips, role: t.role } : t));
+        setTrips(normalized);
       }
 
       setLoading(false);
@@ -83,13 +87,20 @@ export default function DashboardPage() {
   };
 
   const now = new Date();
-  const upcomingTrips = trips.filter((t) => new Date(t.end_date || t.start_date) >= now);
-  const pastTrips = trips.filter((t) => new Date(t.end_date || t.start_date) < now);
+  const upcomingTrips = trips.filter((t) => t && new Date(t.end_date || t.start_date) >= now);
+  const pastTrips = trips.filter((t) => t && new Date(t.end_date || t.start_date) < now);
 
   const filteredTrips = trips.filter((t) => {
+    if (!t) return false;
+    const title = t.title || "";
+    const description = t.description || "";
+    const destination = t.destination || "";
+    const query = (searchQuery || "").toLowerCase();
+
     const matchesSearch =
-      t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (t.description && t.description.toLowerCase().includes(searchQuery.toLowerCase()));
+      title.toLowerCase().includes(query) ||
+      description.toLowerCase().includes(query) ||
+      destination.toLowerCase().includes(query);
 
     if (!matchesSearch) return false;
 

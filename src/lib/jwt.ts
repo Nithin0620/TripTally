@@ -32,7 +32,8 @@ export async function verifyToken(token: string): Promise<AppJWTPayload | null> 
     const verified = await jwtVerify(token, JWT_SECRET);
     return verified.payload as unknown as AppJWTPayload;
   } catch (error) {
-    console.error('Token verification failed:', error);
+    const code = (error as { code?: string } | null)?.code;
+    console.warn('Token verification failed:', code ?? 'invalid token');
     return null;
   }
 }
