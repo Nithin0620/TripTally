@@ -1,20 +1,28 @@
 import { Place } from '@/types';
 import { parseJsonText } from './json';
 import {
+  buildExploreFamousPlacesPrompt,
   buildPlaceCategoryPrompt,
   buildPlaceGuidePrompt,
+  buildPlaceInsightsPrompt,
   buildPlaceSearchPrompt,
+  EXPLORE_FAMOUS_PLACES_SYSTEM_PROMPT,
   GENERIC_JSON_SYSTEM_PROMPT,
   PLACE_CATEGORY_SYSTEM_PROMPT,
   PLACE_GUIDE_SYSTEM_PROMPT,
+  PLACE_INSIGHTS_SYSTEM_PROMPT,
 } from './prompts';
 import { generateAIObject, generateAIText, safeErrorMessage } from './provider';
 import {
+  exploreFamousPlacesSchema,
   generatedPlaceListSchema,
   generatedPlaceSchema,
   placeGuideSchema,
+  placeInsightsSchema,
+  type ExploreFamousPlaces,
   type GeneratedPlace,
   type PlaceGuide,
+  type PlaceInsights,
 } from './schemas';
 
 export type GeneratedPlaceData = GeneratedPlace;
@@ -70,6 +78,40 @@ export async function generatePlacesForCategory(category: string): Promise<Gener
     kind: 'place.category.generate',
   });
   return result.data.places;
+}
+
+export async function generateExploreFamousPlaces(): Promise<ExploreFamousPlaces | null> {
+  try {
+    const result = await generateAIObject({
+      schema: exploreFamousPlacesSchema,
+      system: EXPLORE_FAMOUS_PLACES_SYSTEM_PROMPT,
+      prompt: buildExploreFamousPlacesPrompt(),
+      temperature: 0.3,
+      maxOutputTokens: 1800,
+      kind: 'explore.famous.places',
+    });
+    return result.data;
+  } catch (error) {
+    console.error('[AI] explore famous places generation failed:', safeErrorMessage(error));
+    return null;
+  }
+}
+
+export async function generatePlaceInsights(placeName: string): Promise<PlaceInsights | null> {
+  try {
+    const result = await generateAIObject({
+      schema: placeInsightsSchema,
+      system: PLACE_INSIGHTS_SYSTEM_PROMPT,
+      prompt: buildPlaceInsightsPrompt(placeName),
+      temperature: 0.3,
+      maxOutputTokens: 1200,
+      kind: 'explore.place.insights',
+    });
+    return result.data;
+  } catch (error) {
+    console.error('[AI] place insights generation failed:', safeErrorMessage(error));
+    return null;
+  }
 }
 
 export function transformGeneratedPlaceToDBFormat(

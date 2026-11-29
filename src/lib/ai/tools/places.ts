@@ -1,7 +1,10 @@
-import { searchPlacesByQuery } from '@/lib/places-db';
+import { NewPlace, normalizePlaceName, searchPlacesByQuery } from '@/lib/places-db';
+import { getUnsplashImagesForPlace } from '@/lib/unsplash';
 import { Place } from '@/types';
 import { extractedPlaceSchema, type AIToolResult, type ExtractedPlace } from '../schemas';
 import { safeToolError, toolFailure, toolSuccess, withToolCache } from './types';
+
+export { normalizePlaceName } from '@/lib/places-db';
 
 export type WebPlaceFetcher = (query: string, limit: number) => Promise<ExtractedPlace[]>;
 
@@ -11,14 +14,43 @@ export interface FindPlacesOptions {
   fetchWebPlaces?: WebPlaceFetcher;
 }
 
-export function normalizePlaceName(name: string): string {
-  return name
-    .normalize('NFKD')
-    .toLowerCase()
-    .trim()
-    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+const FALLBACK_PLACE_IMAGES = [
+  'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200&q=80',
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&q=80',
+  'https://images.unsplash.com/photo-1495521821757-a1efb6729352?w=600&q=80',
+  'https://images.unsplash.com/photo-1502632928485-d3a5aefccf4f?w=600&q=80',
+  'https://images.unsplash.com/photo-1571508601155-1e6dff1e5744?w=400&q=80',
+  'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=400&q=80',
+  'https://images.unsplash.com/photo-1507238691854-56c1cbbb4b39?w=400&q=80',
+  'https://images.unsplash.com/photo-1498855926480-d98e83099315?w=400&q=80',
+  'https://images.unsplash.com/photo-1504674900150-2b5e1c6b0c0e?w=400&q=80',
+  'https://images.unsplash.com/photo-1550632066-e89685900b29?w=400&q=80',
+];
+
+function imageAt(images: string[], index: number): string {
+  if (images.length) {
+    return images[index % images.length] ?? '';
+  }
+  return FALLBACK_PLACE_IMAGES[index % FALLBACK_PLACE_IMAGES.length] ?? '';
+}
+
+export async function enrichPlaceWithImages(place: NewPlace): Promise<NewPlace> {
+  const unsplashImages = await getUnsplashImagesForPlace(place.name, 8);
+  const images = unsplashImages.map((image) => image.imageUrl).filter(Boolean);
+
+  return {
+    ...place,
+    hero_image: imageAt(images, 0),
+    gallery_images: Array.from({ length: 5 }, (_, index) => imageAt(images, index + 1)),
+    hotels: place.hotels.map((hotel, index) => ({
+      ...hotel,
+      image: hotel.image || imageAt(images, index + 3),
+    })),
+    restaurants: place.restaurants.map((restaurant, index) => ({
+      ...restaurant,
+      image: restaurant.image || imageAt(images, index + 6),
+    })),
+  };
 }
 
 export function dedupeExtractedPlaces(places: ExtractedPlace[]): ExtractedPlace[] {

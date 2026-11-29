@@ -1,5 +1,5 @@
+import { generateExploreFamousPlaces, generatePlaceInsights } from "@/lib/ai/place-generation";
 import { INDIA_CENTER } from "@/lib/mapbox";
-import { getOpenAIJson } from "@/lib/openai";
 import { getUnsplashImageForPlace, UnsplashImage } from "@/lib/unsplash";
 
 type PlaceCoordinates = {
@@ -89,26 +89,7 @@ function toFamousPlaceCoordinates(latitude: number, longitude: number): [number,
 }
 
 async function fetchAIFamousPlacesByCategory(): Promise<ExploreCategory[] | null> {
-  const aiResult = await getOpenAIJson<{
-    categories: Array<{
-      category: string;
-      places: Array<{
-        name: string;
-        description: string;
-        latitude: number;
-        longitude: number;
-      }>;
-    }>;
-  }>(
-    "You are a travel planning assistant. Return ONLY valid JSON with realistic famous places in India grouped by category.",
-    [
-      "Generate categories of famous travel destinations in India.",
-      "Each category should have 3 to 5 places.",
-      "For each place provide: name, short description, latitude, longitude.",
-      "JSON shape:",
-      '{"categories":[{"category":"string","places":[{"name":"string","description":"string","latitude":0,"longitude":0}]}]}',
-    ].join("\n")
-  );
+  const aiResult = await generateExploreFamousPlaces();
 
   if (!aiResult?.categories?.length) {
     return null;
@@ -148,25 +129,12 @@ async function fetchAIFamousPlacesByCategory(): Promise<ExploreCategory[] | null
 }
 
 async function fetchAIPlaceInsights(placeName: string) {
-  const aiResult = await getOpenAIJson<{
-    avgBudgetINR: string;
-    avgTimeRequired: string;
-    mustVisitPlaces: string[];
-  }>(
-    "You are a travel planning assistant. Return ONLY valid JSON.",
-    [
-      `Provide travel insights for ${placeName}, India.`,
-      "Include an average daily budget in INR as a range and average trip duration.",
-      "Include 5 to 8 must-visit places in or near the destination.",
-      "JSON shape:",
-      '{"avgBudgetINR":"string","avgTimeRequired":"string","mustVisitPlaces":["string"]}',
-    ].join("\n")
-  );
+  const insights = await generatePlaceInsights(placeName);
 
   return {
-    avgBudgetINR: aiResult?.avgBudgetINR || "Based on season and travel style",
-    avgTimeRequired: aiResult?.avgTimeRequired || "Typically 2 to 5 days",
-    mustVisitPlaces: dedupeAndLimit(aiResult?.mustVisitPlaces || [], 8),
+    avgBudgetINR: insights?.avgBudgetINR || "Based on season and travel style",
+    avgTimeRequired: insights?.avgTimeRequired || "Typically 2 to 5 days",
+    mustVisitPlaces: dedupeAndLimit(insights?.mustVisitPlaces || [], 8),
   };
 }
 

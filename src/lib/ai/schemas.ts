@@ -170,6 +170,7 @@ export type CurrencyConversion = z.infer<typeof currencyConversionSchema>;
 
 export const placeGuideSchema = z.object({
   introduction: z.string(),
+  state: z.string().min(1),
   history: z.string(),
   culture: z.string(),
   top_attractions: z.array(
@@ -230,6 +231,28 @@ export const generatedPlaceListSchema = z.object({
   places: z.array(generatedPlaceSchema),
 });
 
+export const exploreFamousPlacesSchema = z.object({
+  categories: z.array(
+    z.object({
+      category: z.string().min(1),
+      places: z.array(
+        z.object({
+          name: z.string().min(1),
+          description: z.string().default(''),
+          latitude: z.number(),
+          longitude: z.number(),
+        })
+      ),
+    })
+  ),
+});
+
+export const placeInsightsSchema = z.object({
+  avgBudgetINR: z.string(),
+  avgTimeRequired: z.string(),
+  mustVisitPlaces: z.array(z.string()),
+});
+
 export const receiptOcrSchema = z.object({
   merchant: z.string().optional(),
   amount: z.union([z.number(), z.string(), z.null()]).optional(),
@@ -240,6 +263,8 @@ export const receiptOcrSchema = z.object({
 
 export type PlaceGuide = z.infer<typeof placeGuideSchema>;
 export type GeneratedPlace = z.infer<typeof generatedPlaceSchema>;
+export type ExploreFamousPlaces = z.infer<typeof exploreFamousPlacesSchema>;
+export type PlaceInsights = z.infer<typeof placeInsightsSchema>;
 export type ReceiptOcr = z.infer<typeof receiptOcrSchema>;
 
 export const refineRequestSchema = z.object({

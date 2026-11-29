@@ -1,10 +1,23 @@
 import { getExplorePlaceData, type ExplorePlaceData } from '@/lib/explore';
 import {
+  dedupePlacesByNormalizedName,
+  getPlaceByNormalizedName,
+  normalizePlaceName,
+  persistPlaceWithDedupe,
+  searchPlacesByQuery,
+} from '@/lib/places-db';
+import type { Place } from '@/types';
+import {
+  determineCategory,
+  generatePlaceContent,
   generatePlaceWithAI,
   generatePlacesForCategory,
+  transformGeneratedPlaceToDBFormat,
   type GeneratedPlaceData,
 } from '../place-generation';
-import type { AIToolResult } from '../schemas';
+import { isAIConfigured } from '../provider';
+import type { AIToolResult, GeneratedPlace, PlaceGuide } from '../schemas';
+import { enrichPlaceWithImages } from './places';
 import { safeToolError, toolResult, toolSuccess, withToolCache } from './types';
 
 export async function getExploreData(
@@ -59,6 +72,152 @@ export async function generateSearchedPlace(
       } catch (error) {
         return toolResult<GeneratedPlaceData | null>(null, 'ai', {
           error: safeToolError(error, 'Place generation failed'),
+        });
+      }
+    },
+    3600
+  );
+}
+
+export async function getOrCreateCategoryPlaces(
+  category: string
+): Promise<AIToolResult<Place[]>> {
+  return withToolCache(
+    'explore.category.places',
+    category,
+    async () => {
+      try {
+        if (!isAIConfigured()) {
+          return toolResult<Place[]>([], 'ai', { error: 'AI provider not configured' });
+        }
+
+        const generated = await generateCategoryPlaces(category);
+        if (generated.error || !generated.data.length) {
+          return toolResult<Place[]>([], 'ai', {
+            error: generated.error ?? 'No places generated',
+          });
+        }
+
+        const records = dedupePlacesByNormalizedName(
+          generated.data.map((place) => transformGeneratedPlaceToDBFormat(place))
+        );
+        const places: Place[] = [];
+
+        for (const record of records) {
+          const enriched = await enrichPlaceWithImages(record);
+          const persisted = await persistPlaceWithDedupe(enriched);
+          places.push(persisted.place);
+        }
+
+        const deduped = dedupePlacesByNormalizedName(places);
+        return toolSuccess(deduped, deduped.length ? 'database' : 'ai');
+      } catch (error) {
+        return toolResult<Place[]>([], 'ai', {
+          error: safeToolError(error, 'Category place generation failed'),
+        });
+      }
+    },
+    3600
+  );
+}
+
+export async function getOrCreateSearchedPlace(
+  query: string,
+  category?: string
+): Promise<AIToolResult<Place[]>> {
+  const normalizedQuery = normalizePlaceName(query);
+
+  return withToolCache(
+    'explore.search.place',
+    { query: normalizedQuery, category },
+    async () => {
+      try {
+        const dbPlaces = dedupePlacesByNormalizedName(await searchPlacesByQuery(query)).slice(0, 8);
+        if (dbPlaces.length) {
+          return toolSuccess(dbPlaces, 'database', true);
+        }
+
+        if (!isAIConfigured()) {
+          return toolSuccess([], 'database', true);
+        }
+
+        const generated = await generateSearchedPlace(query, category);
+        if (generated.error || !generated.data) {
+          return toolResult<Place[]>([], 'ai', {
+            error: generated.error ?? 'Place generation unavailable',
+          });
+        }
+
+        const record = transformGeneratedPlaceToDBFormat(generated.data);
+        const enriched = await enrichPlaceWithImages(record);
+        const persisted = await persistPlaceWithDedupe(enriched);
+        return toolSuccess([persisted.place], persisted.cached ? 'database' : 'ai', persisted.cached);
+      } catch (error) {
+        return toolResult<Place[]>([], 'ai', {
+          error: safeToolError(error, 'Place search failed'),
+        });
+      }
+    },
+    1800
+  );
+}
+
+function buildGeneratedPlaceFromGuide(
+  placeName: string,
+  guide: PlaceGuide
+): GeneratedPlace {
+  return {
+    name: placeName,
+    description: guide.introduction,
+    category: determineCategory(placeName, guide.introduction),
+    state: guide.state,
+    best_time_to_visit: guide.best_time_to_visit,
+    avg_budget: guide.estimated_budget,
+    travel_duration: guide.ideal_trip_duration,
+    hotels: guide.hotels,
+    restaurants: guide.restaurants,
+  };
+}
+
+export async function getOrCreatePlaceGuide(
+  placeName: string
+): Promise<AIToolResult<Place | null>> {
+  const normalizedName = normalizePlaceName(placeName);
+
+  return withToolCache(
+    'explore.place.guide',
+    normalizedName,
+    async () => {
+      try {
+        const existing = await getPlaceByNormalizedName(placeName);
+        if (existing) {
+          return toolSuccess(existing, 'database', true);
+        }
+
+        if (!isAIConfigured()) {
+          return toolResult<Place | null>(null, 'ai', { error: 'AI provider not configured' });
+        }
+
+        const guide = await generatePlaceContent(placeName);
+        if (!guide) {
+          return toolResult<Place | null>(null, 'ai', {
+            error: 'Failed to generate place content from AI service',
+          });
+        }
+
+        const record = transformGeneratedPlaceToDBFormat(
+          buildGeneratedPlaceFromGuide(placeName, guide)
+        );
+        const enriched = await enrichPlaceWithImages(record);
+        const persisted = await persistPlaceWithDedupe(enriched);
+        return toolSuccess(
+          persisted.place,
+          persisted.cached ? 'database' : 'ai',
+          persisted.cached
+        );
+      } catch (error) {
+        return toolResult<Place | null>(null, 'ai', {
+          error: safeToolError(error, 'Place guide generation failed'),
         });
       }
     },

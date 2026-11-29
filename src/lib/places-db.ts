@@ -1,6 +1,28 @@
 import { supabaseAdmin } from '@/config/supabase';
 import { Place } from '@/types';
 
+export type NewPlace = Omit<Place, 'id' | 'created_at' | 'updated_at'>;
+
+export function normalizePlaceName(name: string): string {
+  return name
+    .normalize('NFKD')
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function dedupePlacesByNormalizedName<T extends { name: string }>(places: T[]): T[] {
+  const seen = new Set<string>();
+  return places.filter((place) => {
+    const key = normalizePlaceName(place.name);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /**
  * Fetch places from database by category with pagination
  * @param category - Place category (Beaches, Mountains, Cities, Spiritual, Luxury)
@@ -97,12 +119,34 @@ export async function getPlaceByName(placeName: string): Promise<Place | null> {
   }
 }
 
+export async function getPlaceByNormalizedName(placeName: string): Promise<Place | null> {
+  const normalized = normalizePlaceName(placeName);
+  if (!normalized) return null;
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('places')
+      .select('*')
+      .eq('normalized_name', normalized)
+      .maybeSingle();
+
+    if (!error && data) {
+      return data as Place;
+    }
+  } catch {
+    return null;
+  }
+
+  const matches = await searchPlacesByQuery(normalized);
+  return matches.find((place) => normalizePlaceName(place.name) === normalized) ?? null;
+}
+
 /**
  * Save a newly generated place to the database
  * @param place - Place object to save
  * @returns Saved place with ID, or null on error
  */
-export async function savePlaceToDB(place: Omit<Place, 'id' | 'created_at' | 'updated_at'>): Promise<Place | null> {
+export async function savePlaceToDB(place: NewPlace): Promise<Place | null> {
   try {
     // Validate category
     const validCategories = ['Beaches', 'Mountains', 'Cities', 'Spiritual', 'Luxury'];
@@ -135,6 +179,34 @@ export async function savePlaceToDB(place: Omit<Place, 'id' | 'created_at' | 'up
     console.error(`[DB] Unexpected error saving place:`, error);
     return null;
   }
+}
+
+export async function persistPlaceWithDedupe(
+  place: NewPlace
+): Promise<{ place: Place; cached: boolean }> {
+  const existing = await getPlaceByNormalizedName(place.name);
+  if (existing) {
+    return { place: existing, cached: true };
+  }
+
+  const saved = await savePlaceToDB(place);
+  if (saved) {
+    return { place: saved, cached: false };
+  }
+
+  const savedConcurrent = await getPlaceByNormalizedName(place.name);
+  if (savedConcurrent) {
+    return { place: savedConcurrent, cached: true };
+  }
+
+  return {
+    place: {
+      ...place,
+      id: crypto.randomUUID(),
+      created_at: new Date().toISOString(),
+    },
+    cached: false,
+  };
 }
 
 /**

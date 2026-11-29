@@ -1,4 +1,4 @@
-export const PROMPT_VERSION = '2026-11-29.3';
+export const PROMPT_VERSION = '2026-11-29.4';
 
 export const PLANNER_SYSTEM_PROMPT =
   'You are a meticulous travel planner. Use supplied tool data when available, never invent facts, and clearly mark any section backed by incomplete data. Return only requested structured output.';
@@ -13,10 +13,16 @@ export const ITINERARY_SYSTEM_PROMPT =
   'You are a day-by-day itinerary planner. Only use places supplied in the prompt. Group nearby places, respect time slots, and keep place names exactly as given.';
 
 export const PLACE_GUIDE_SYSTEM_PROMPT =
-  'You are a travel guide writer. Return detailed, accurate, well-structured travel information. Use the requested schema and avoid markdown or extra commentary.';
+  'You are a travel guide writer. Return detailed, accurate, well-structured travel information. Always identify the Indian state or union territory in the state field. Use the requested schema and avoid markdown or extra commentary.';
 
 export const PLACE_CATEGORY_SYSTEM_PROMPT =
   'You generate destination recommendation lists. Return only the requested structured output with detailed, factual content.';
+
+export const EXPLORE_FAMOUS_PLACES_SYSTEM_PROMPT =
+  'You generate realistic famous-place datasets for India. Return only the requested structured output with accurate coordinates.';
+
+export const PLACE_INSIGHTS_SYSTEM_PROMPT =
+  'You generate concise travel insights for Indian destinations. Return only the requested structured output.';
 
 export const GENERIC_JSON_SYSTEM_PROMPT =
   'You are a structured data generator. Respond with valid JSON only, without markdown fences or explanatory text.';
@@ -138,6 +144,7 @@ export function buildPlaceGuidePrompt(placeName: string): string {
   return [
     `Generate a comprehensive travel guide for ${placeName}.`,
     'Return the requested fields with concise, factual content.',
+    'Set state to the Indian state or union territory where the place is located.',
     'Include five top attractions, three hotels across price ranges, and three restaurants.',
   ].join('\n');
 }
@@ -159,6 +166,23 @@ export function buildPlaceSearchPrompt(searchQuery: string, category?: string): 
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+export function buildExploreFamousPlacesPrompt(): string {
+  return [
+    'Generate categories of famous travel destinations in India.',
+    'Each category should have 3 to 5 places.',
+    'For each place provide: name, short description, latitude, and longitude.',
+    'Never repeat a place with the same normalized name.',
+  ].join('\n');
+}
+
+export function buildPlaceInsightsPrompt(placeName: string): string {
+  return [
+    `Provide travel insights for ${placeName}, India.`,
+    'Include an average daily budget in INR as a range and an average trip duration.',
+    'Include 5 to 8 must-visit places in or near the destination.',
+  ].join('\n');
 }
 
 export interface RefinementPromptInput {
