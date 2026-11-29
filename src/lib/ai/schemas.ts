@@ -245,6 +245,11 @@ export type ReceiptOcr = z.infer<typeof receiptOcrSchema>;
 export const refineRequestSchema = z.object({
   planId: z.string().trim().min(1),
   instruction: z.string().trim().min(3),
+  plan: planSchema.optional(),
+  itinerary: itineraryPlanSchema.optional(),
+  transport: z.record(z.string(), z.unknown()).optional(),
+  weather: z.record(z.string(), z.unknown()).optional(),
+  currency: aiCurrencySchema.optional(),
 });
 
 export const savePlanRequestSchema = z.object({
@@ -253,6 +258,9 @@ export const savePlanRequestSchema = z.object({
   itinerary: itineraryPlanSchema.optional(),
   transport: z.record(z.string(), z.unknown()).optional(),
   weather: z.record(z.string(), z.unknown()).optional(),
+  hotels: z.array(hotelStaySchema).optional(),
+  rentals: z.array(rentalOptionSchema).optional(),
+  currency: aiCurrencySchema.optional(),
   startDate: z.string().trim().optional(),
   endDate: z.string().trim().optional(),
 });

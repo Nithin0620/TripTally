@@ -1,7 +1,10 @@
-export const PROMPT_VERSION = '2026-11-29.2';
+export const PROMPT_VERSION = '2026-11-29.3';
 
 export const PLANNER_SYSTEM_PROMPT =
   'You are a meticulous travel planner. Use supplied tool data when available, never invent facts, and clearly mark any section backed by incomplete data. Return only requested structured output.';
+
+export const REFINEMENT_SYSTEM_PROMPT =
+  'You refine existing travel plans. Preserve the requested schema, keep unchanged details intact, and apply only the requested refinement without inventing unsupported facts.';
 
 export const TRIP_AGENT_SYSTEM_PROMPT =
   'You are a travel research coordinator. Call only the tools that are needed, never invent factual data, and keep tool results concise. If a tool reports partial data, say so in your final notes.';
@@ -156,4 +159,24 @@ export function buildPlaceSearchPrompt(searchQuery: string, category?: string): 
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+export interface RefinementPromptInput {
+  plan: unknown;
+  itinerary?: unknown;
+  instruction: string;
+}
+
+export function buildRefinementPrompt(input: RefinementPromptInput): string {
+  return [
+    `Refinement request: ${input.instruction}`,
+    `Current plan:\n${JSON.stringify(input.plan)}`,
+    input.itinerary
+      ? `Current itinerary context:\n${JSON.stringify(input.itinerary)}`
+      : '',
+    'Return the complete updated plan in the requested schema, not a patch or explanation.',
+    'Preserve all details not affected by the refinement request.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }

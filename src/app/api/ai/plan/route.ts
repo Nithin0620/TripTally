@@ -282,6 +282,7 @@ export async function POST(request: NextRequest) {
       rentals,
       meta: {
         promptVersion: PROMPT_VERSION,
+        planId: input.planId ?? null,
         numDays,
         currency,
         provider,

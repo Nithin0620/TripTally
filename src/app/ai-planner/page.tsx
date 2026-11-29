@@ -9,7 +9,6 @@ import Button from "@/components/ui/Button";
 import Toast from "@/components/ui/Toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
-import { tripsApi, activitiesApi } from "@/lib/api";
 import {
   Sparkles,
   MapPin,
@@ -51,6 +50,12 @@ interface PlanResult {
   days: DayPlan[];
   tips: string[];
   estimated_total_budget: string;
+  planId?: string;
+  version?: number;
+  currency?: string;
+  itinerary?: Record<string, unknown>;
+  transport?: Record<string, unknown>;
+  weather?: Record<string, unknown>;
 }
 
 const vibeOptions = [
@@ -81,6 +86,8 @@ export default function AIPlannerPage() {
   const [result, setResult] = useState<PlanResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creatingTrip, setCreatingTrip] = useState(false);
+  const [refining, setRefining] = useState(false);
+  const [refinementInstruction, setRefinementInstruction] = useState("");
 
   const { user } = useAuth();
   const router = useRouter();
@@ -97,6 +104,7 @@ export default function AIPlannerPage() {
     setError(null);
 
     try {
+      const planId = crypto.randomUUID();
       const res = await fetch("/api/ai/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -106,6 +114,7 @@ export default function AIPlannerPage() {
           duration: duration || undefined,
           budget: budget || undefined,
           vibe: vibe || undefined,
+          planId,
         }),
       });
 
@@ -115,12 +124,73 @@ export default function AIPlannerPage() {
         throw new Error(data.error || "Failed to generate plan");
       }
 
-      setResult(data.plan);
+      setResult({
+        ...data.plan,
+        planId: data.meta?.planId || planId,
+        currency: data.meta?.currency || "INR",
+        itinerary: data.itinerary,
+        transport: data.transport,
+        weather: data.weather,
+      });
+      setRefinementInstruction("");
       setStep("result");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleRefine = async () => {
+    if (!user) {
+      router.push("/login?redirect=/ai-planner");
+      return;
+    }
+
+    if (!result?.planId || refinementInstruction.trim().length < 3) {
+      showToast("Enter a refinement request with at least 3 characters", "error");
+      return;
+    }
+
+    setRefining(true);
+    try {
+      const res = await fetch("/api/ai/plan/refine", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          planId: result.planId,
+          instruction: refinementInstruction.trim(),
+          plan: result,
+          itinerary: result.itinerary,
+          transport: result.transport,
+          weather: result.weather,
+          currency: result.currency || "INR",
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to refine plan");
+      }
+
+      setResult((current) =>
+        current
+          ? {
+              ...current,
+              ...data.plan,
+              planId: data.planId,
+              version: data.version,
+              itinerary: data.itinerary ?? current.itinerary,
+            }
+          : current
+      );
+      setRefinementInstruction("");
+      showToast("Plan refined and saved as a new version", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to refine plan", "error");
+    } finally {
+      setRefining(false);
     }
   };
 
@@ -134,57 +204,39 @@ export default function AIPlannerPage() {
 
     setCreatingTrip(true);
     try {
-      const today = new Date();
-      const endDate = new Date(today);
-      const dayMatch = result.duration.match(/(\d+)/);
-      const numDays = dayMatch ? parseInt(dayMatch[1]) : (result.days?.length || 5);
-      endDate.setDate(today.getDate() + numDays);
-
-      const budgetMatch = result.estimated_total_budget.match(/(\d[\d,]*)/);
-      const budgetAmount = budgetMatch
-        ? parseFloat(budgetMatch[1].replace(/,/g, ""))
-        : 2000;
-
-      const response = await tripsApi.createTrip({
-        title: `Trip to ${result.destination}`,
-        description: result.overview,
-        start_date: today.toISOString().split("T")[0],
-        end_date: endDate.toISOString().split("T")[0],
-        currency: "USD",
-        budget_limit: budgetAmount,
+      const res = await fetch("/api/ai/plan/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          planId: result.planId,
+          plan: result,
+          itinerary: result.itinerary,
+          transport: result.transport,
+          weather: result.weather,
+          startDate: new Date().toISOString().split("T")[0],
+          currency: result.currency || "INR",
+        }),
       });
 
-      if (response.error) {
-        showToast(response.error, "error");
-        return;
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to save trip");
       }
 
-      const tripId = response.data?.trip?.id;
-      if (tripId) {
-        // Auto-save generated activities to the newly created trip in DB
-        if (result.days && result.days.length > 0) {
-          for (const day of result.days) {
-            const dayDate = new Date(today);
-            dayDate.setDate(today.getDate() + (day.day - 1));
-            const dateStr = dayDate.toISOString().split("T")[0];
-
-            for (const activity of day.activities) {
-              await activitiesApi.createActivity({
-                trip_id: tripId,
-                title: activity.title,
-                notes: activity.description,
-                activity_date: dateStr,
-                location: activity.location || result.destination,
-              }).catch(() => null);
-            }
-          }
-        }
-
-        showToast("Trip & activities saved! Opening itinerary...", "success");
-        setTimeout(() => router.push(`/trips/${tripId}`), 800);
-      }
-    } catch {
-      showToast("Failed to create trip", "error");
+      setResult((current) =>
+        current ? { ...current, planId: data.planId } : current
+      );
+      showToast(
+        `Trip & ${data.activityCount} activities saved! Opening itinerary...`,
+        "success"
+      );
+      setTimeout(() => router.push(`/trips/${data.tripId}`), 800);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to create trip",
+        "error"
+      );
     } finally {
       setCreatingTrip(false);
     }
@@ -435,7 +487,7 @@ export default function AIPlannerPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
                   <div>
                     <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-1.5">
-                      ✓ AI Plan Generated
+                      ✓ AI Plan Generated{result.version ? ` · v${result.version}` : ""}
                     </span>
                     <h2 className="text-2xl font-black text-slate-900">
                       Expedition to {result.destination}
@@ -486,6 +538,42 @@ export default function AIPlannerPage() {
                       {result.days.reduce((acc, d) => acc + d.activities.length, 0)} stops
                     </span>
                   </div>
+                </div>
+
+                <div className="mt-6 pt-6 border-t border-slate-100">
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+                        <span>Refine this plan</span>
+                      </h3>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {result.version
+                          ? `Version ${result.version} saved. Refinements create a new version.`
+                          : "Ask for adjustments such as slower days, foodie stops, or a tighter budget."}
+                      </p>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      onClick={handleRefine}
+                      disabled={refining || refinementInstruction.trim().length < 3}
+                      className="text-xs py-2 px-3 gap-1.5"
+                    >
+                      {refining ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      <span>{refining ? "Refining..." : "Apply"}</span>
+                    </Button>
+                  </div>
+                  <NeuInput
+                    label="Refinement request"
+                    icon={<Compass className="h-4 w-4" />}
+                    value={refinementInstruction}
+                    onChange={(e) => setRefinementInstruction(e.target.value)}
+                    placeholder="e.g. Make day 2 more relaxed and add vegetarian restaurants"
+                  />
                 </div>
               </div>
 
