@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -9,8 +9,10 @@ import { useToast } from "@/hooks/useToast";
 import Toast from "@/components/ui/Toast";
 import Button from "@/components/ui/Button";
 import NeuInput from "@/components/ui/NeuInput";
-import Skeleton from "@/components/ui/Skeleton";
+import LoadingState from "@/components/ui/LoadingState";
+import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
+import Modal from "@/components/ui/Modal";
 import { tripsApi } from "@/lib/api";
 import { Trip } from "@/types";
 import { CURRENCIES } from "@/utils/currency";
@@ -18,58 +20,58 @@ import {
   Plus,
   Compass,
   Calendar,
-  DollarSign,
   Trash2,
-  ExternalLink,
-  Users,
   Search,
   Sparkles,
   ArrowRight,
   Clock,
   MapPin,
-  X,
   Plane,
-  FolderOpen
+  FolderOpen,
+  LayoutTemplate,
 } from "lucide-react";
 
 export default function DashboardPage() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterTab, setFilterTab] = useState<"all" | "upcoming" | "past">("all");
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const { toasts, showToast, removeToast } = useToast();
 
   useEffect(() => {
-    if (!user && !loading) {
+    if (!authLoading && !user) {
       router.push("/login");
     }
-  }, [user, loading, router]);
+  }, [user, authLoading, router]);
+
+  const loadTrips = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    const response = await tripsApi.getTrips();
+
+    if (response.error) {
+      setLoadError(response.error);
+      showToast(response.error, "error");
+    } else if (response.data?.trips) {
+      const rawTrips = (response.data.trips as any[]) || [];
+      const normalized = rawTrips
+        .filter(Boolean)
+        .map((t: any) => (t.trips ? { ...t.trips, role: t.role } : t));
+      setTrips(normalized);
+    }
+
+    setLoading(false);
+  }, [showToast]);
 
   useEffect(() => {
-    const loadTrips = async () => {
-      setLoading(true);
-      const response = await tripsApi.getTrips();
-
-      if (response.error) {
-        showToast(response.error, "error");
-      } else if (response.data?.trips) {
-        const rawTrips = (response.data.trips as any[]) || [];
-        const normalized = rawTrips
-          .filter(Boolean)
-          .map((t: any) => (t.trips ? { ...t.trips, role: t.role } : t));
-        setTrips(normalized);
-      }
-
-      setLoading(false);
-    };
-
     if (user) {
       loadTrips();
     }
-  }, [user]);
+  }, [user, loadTrips]);
 
   const handleDeleteTrip = async (e: React.MouseEvent, tripId: string) => {
     e.preventDefault();
@@ -82,7 +84,7 @@ export default function DashboardPage() {
       showToast(response.error, "error");
     } else {
       showToast("Trip deleted successfully", "success");
-      setTrips(trips.filter((t) => t.id !== tripId));
+      setTrips((prev) => prev.filter((t) => t.id !== tripId));
     }
   };
 
@@ -111,38 +113,45 @@ export default function DashboardPage() {
 
   return (
     <>
-      <div className="min-h-screen pt-28 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        
+      <div className="min-h-screen pt-28 pb-20 px-[clamp(20px,5vw,64px)] max-w-7xl mx-auto">
         {/* Header Banner */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-200/80 mb-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-brand-ink/10 mb-8">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="h-2 w-2 rounded-full bg-brand-orange" />
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-orange">
                 Workspace
               </span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="font-serif-display text-3xl sm:text-4xl font-normal text-brand-ink tracking-tight">
               {user ? `Welcome, ${user.name || user.email.split("@")[0]}` : "Your Dashboard"}
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 mt-1">
-              Manage your upcoming adventures, group itineraries, and travel expenses.
+            <p className="text-sm sm:text-base text-brand-muted mt-1">
+              Manage your upcoming adventures, group itineraries, and shared travel expenses.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <Button
+              variant="secondary"
+              href="/templates"
+              className="gap-2 text-xs font-semibold py-2.5 px-4"
+            >
+              <LayoutTemplate className="h-4 w-4 text-brand-muted" />
+              <span>Templates</span>
+            </Button>
             <Button
               variant="secondary"
               href="/ai-planner"
-              className="gap-2 text-xs font-bold py-2.5 px-4 border-slate-200"
+              className="gap-2 text-xs font-semibold py-2.5 px-4"
             >
-              <Sparkles className="h-4 w-4 text-blue-600" />
+              <Sparkles className="h-4 w-4 text-brand-orange" />
               <span>AI Trip Wizard</span>
             </Button>
             <Button
               variant="primary"
               onClick={() => setShowCreateModal(true)}
-              className="gap-2 text-xs font-bold py-2.5 px-4"
+              className="gap-2 text-xs font-semibold py-2.5 px-4"
             >
               <Plus className="h-4 w-4" />
               <span>Create Trip</span>
@@ -152,85 +161,94 @@ export default function DashboardPage() {
 
         {/* Workspace Quick Metrics */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-5 backdrop-blur-sm shadow-sm flex items-center justify-between">
+          <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-5 backdrop-blur-sm shadow-neu-sm flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Expeditions</p>
-              <p className="text-2xl font-black text-slate-900 mt-1">{trips.length}</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
+                Total Trips
+              </p>
+              <p className="text-2xl font-bold text-brand-ink mt-1">{trips.length}</p>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
-              <Compass className="h-5 w-5" />
+            <div className="h-11 w-11 rounded-xl bg-brand-bg-mid text-brand-ink flex items-center justify-center border border-brand-ink/8">
+              <Compass className="h-5 w-5 text-brand-orange" />
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-5 backdrop-blur-sm shadow-sm flex items-center justify-between">
+          <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-5 backdrop-blur-sm shadow-neu-sm flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Upcoming Departures</p>
-              <p className="text-2xl font-black text-slate-900 mt-1">{upcomingTrips.length}</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
+                Upcoming Departures
+              </p>
+              <p className="text-2xl font-bold text-brand-ink mt-1">{upcomingTrips.length}</p>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
+            <div className="h-11 w-11 rounded-xl bg-amber-50 text-brand-orange flex items-center justify-center border border-amber-200/60">
               <Plane className="h-5 w-5" />
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-5 backdrop-blur-sm shadow-sm flex items-center justify-between">
+          <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-5 backdrop-blur-sm shadow-neu-sm flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Completed Journeys</p>
-              <p className="text-2xl font-black text-slate-900 mt-1">{pastTrips.length}</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
+                Completed Journeys
+              </p>
+              <p className="text-2xl font-bold text-brand-ink mt-1">{pastTrips.length}</p>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+            <div className="h-11 w-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200/60">
               <FolderOpen className="h-5 w-5" />
             </div>
           </div>
         </div>
 
         {/* Filter & Search Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-1 bg-white/65 p-1 rounded-xl border border-brand-ink/10 backdrop-blur-sm overflow-x-auto">
             {(["all", "upcoming", "past"] as const).map((tab) => (
               <button
                 key={tab}
+                type="button"
                 onClick={() => setFilterTab(tab)}
-                className={`px-4 py-1.5 text-xs font-bold rounded-lg capitalize transition-all ${
+                className={`px-4 py-1.5 text-xs font-semibold rounded-lg capitalize whitespace-nowrap transition-all ${
                   filterTab === tab
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-brand-ink text-white shadow-neu-sm"
+                    : "text-brand-muted hover:text-brand-ink"
                 }`}
               >
-                {tab === "all" ? `All Trips (${trips.length})` : tab === "upcoming" ? `Upcoming (${upcomingTrips.length})` : `Past (${pastTrips.length})`}
+                {tab === "all"
+                  ? `All Trips (${trips.length})`
+                  : tab === "upcoming"
+                  ? `Upcoming (${upcomingTrips.length})`
+                  : `Past (${pastTrips.length})`}
               </button>
             ))}
           </div>
 
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-light" />
             <input
               type="text"
-              placeholder="Search trips by name..."
+              placeholder="Search trips or destinations..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white/90 pl-10 pr-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+              className="w-full rounded-xl border border-brand-ink/15 bg-white/95 pl-10 pr-3 py-2 text-xs font-medium text-brand-ink placeholder:text-brand-light focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 transition"
             />
           </div>
         </div>
 
         {/* Main Content Area */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
-                <Skeleton className="h-44 w-full rounded-xl" />
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
-            ))}
-          </div>
+          <LoadingState variant="cards" count={3} text="Loading your trips..." />
+        ) : loadError ? (
+          <ErrorState
+            title="Could not load your trips"
+            message={loadError}
+            onRetry={loadTrips}
+          />
         ) : filteredTrips.length === 0 ? (
           <EmptyState
             title={searchQuery ? "No matching trips found" : "No trips created yet"}
             description={
               searchQuery
                 ? `No trips match "${searchQuery}". Try a different search term or clear the filter.`
-                : "Start by creating your first trip manually or generate a complete personalized itinerary using AI."
+                : "Start by creating your first trip manually, picking a template, or generating an itinerary with AI."
             }
             actionLabel="+ Create New Trip"
             onAction={() => setShowCreateModal(true)}
@@ -254,36 +272,41 @@ export default function DashboardPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.25 }}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/90 shadow-sm hover:shadow-xl hover:border-slate-300 transition-all overflow-hidden"
+                    className="group flex flex-col justify-between rounded-2xl border border-brand-ink/10 bg-white/95 shadow-neu hover:shadow-card-hover hover:-translate-y-1 transition-all duration-300 overflow-hidden"
                   >
                     <div>
                       {/* Image Header */}
-                      <Link href={`/trips/${trip.id}`} className="block relative h-44 overflow-hidden bg-slate-100">
+                      <Link
+                        href={`/trips/${trip.id}`}
+                        className="block relative h-44 overflow-hidden bg-brand-bg-mid"
+                      >
                         <img
                           src={
                             trip.cover_image ||
                             "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800&q=80"
                           }
                           alt={trip.title}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
-                        
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+
                         {/* Duration Pill */}
-                        <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-bold text-white flex items-center gap-1.5 shadow-sm">
-                          <Clock className="h-3 w-3 text-amber-400" />
+                        <div className="absolute top-3 left-3 bg-white/85 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-semibold text-brand-ink flex items-center gap-1.5 shadow-sm">
+                          <Clock className="h-3 w-3 text-brand-orange" />
                           <span>{diffDays > 0 ? `${diffDays} Days` : "1 Day"}</span>
                         </div>
 
                         {/* Currency / Budget Chip */}
                         {trip.budget_limit && (
-                          <div className="absolute top-3 right-3 bg-emerald-950/85 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-300 flex items-center gap-1 shadow-sm border border-emerald-500/30">
-                            <span>{trip.currency || "$"} {trip.budget_limit.toLocaleString()}</span>
+                          <div className="absolute top-3 right-3 bg-brand-ink/85 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white flex items-center gap-1 shadow-sm">
+                            <span>
+                              {trip.currency || "$"} {trip.budget_limit.toLocaleString()}
+                            </span>
                           </div>
                         )}
 
-                        <div className="absolute bottom-3 left-3 right-3 text-white">
-                          <h3 className="font-bold text-lg leading-snug line-clamp-1 drop-shadow-sm group-hover:text-blue-200 transition-colors">
+                        <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
+                          <h3 className="font-serif-display text-xl font-normal leading-snug line-clamp-1 drop-shadow-sm">
                             {trip.title}
                           </h3>
                         </div>
@@ -291,29 +314,38 @@ export default function DashboardPage() {
 
                       {/* Content Details */}
                       <div className="p-5">
-                        <p className="text-xs text-slate-500 line-clamp-2 min-h-[32px] mb-4">
+                        <p className="text-xs text-brand-muted line-clamp-2 min-h-[32px] mb-4">
                           {trip.description || "No specific itinerary notes provided yet."}
                         </p>
 
-                        <div className="space-y-2 border-t border-slate-100 pt-3 text-xs font-medium text-slate-600">
+                        <div className="space-y-2 border-t border-brand-ink/8 pt-3 text-xs font-medium text-brand-muted">
                           {trip.destination && (
                             <div className="flex items-center justify-between gap-3">
-                              <span className="flex items-center gap-1.5 text-slate-400">
+                              <span className="flex items-center gap-1.5 text-brand-light">
                                 <MapPin className="h-3.5 w-3.5" />
                                 <span>Destination</span>
                               </span>
-                              <span className="font-semibold text-slate-800 truncate">
+                              <span className="font-semibold text-brand-ink truncate">
                                 {trip.destination}
                               </span>
                             </div>
                           )}
                           <div className="flex items-center justify-between">
-                            <span className="flex items-center gap-1.5 text-slate-400">
+                            <span className="flex items-center gap-1.5 text-brand-light">
                               <Calendar className="h-3.5 w-3.5" />
                               <span>Timeline</span>
                             </span>
-                            <span className="font-semibold text-slate-800">
-                              {startDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })} → {endDate.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                            <span className="font-semibold text-brand-ink">
+                              {startDate.toLocaleDateString(undefined, {
+                                month: "short",
+                                day: "numeric",
+                              })}{" "}
+                              →{" "}
+                              {endDate.toLocaleDateString(undefined, {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
                             </span>
                           </div>
                         </div>
@@ -324,15 +356,17 @@ export default function DashboardPage() {
                     <div className="p-5 pt-0 flex items-center gap-2">
                       <Link
                         href={`/trips/${trip.id}`}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 text-white px-4 py-2 text-xs font-bold hover:bg-blue-600 transition-colors shadow-sm"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-ink text-white px-4 py-2.5 text-xs font-semibold hover:bg-brand-orange transition-colors shadow-neu-sm"
                       >
                         <span>Open Trip</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                       <button
+                        type="button"
                         onClick={(e) => handleDeleteTrip(e, trip.id)}
-                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-100 transition-colors"
+                        className="p-2.5 text-brand-light hover:text-brand-heart hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-100 transition-colors"
                         title="Delete Trip"
+                        aria-label={`Delete ${trip.title}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -343,23 +377,19 @@ export default function DashboardPage() {
             </AnimatePresence>
           </div>
         )}
-
       </div>
 
-      {/* Modern Create Trip Modal */}
-      <AnimatePresence>
-        {showCreateModal && (
-          <CreateTripModal
-            onClose={() => setShowCreateModal(false)}
-            onSuccess={(newTrip) => {
-              setTrips([newTrip, ...trips]);
-              setShowCreateModal(false);
-              showToast("Trip created successfully!", "success");
-            }}
-            showToast={showToast}
-          />
-        )}
-      </AnimatePresence>
+      {/* Create Trip Modal via shared Modal shell */}
+      <CreateTripModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={(newTrip) => {
+          setTrips((prev) => [newTrip, ...prev]);
+          setShowCreateModal(false);
+          showToast("Trip created successfully!", "success");
+        }}
+        showToast={showToast}
+      />
 
       <Toast toasts={toasts} onRemove={removeToast} />
     </>
@@ -367,10 +397,12 @@ export default function DashboardPage() {
 }
 
 function CreateTripModal({
+  isOpen,
   onClose,
   onSuccess,
   showToast,
 }: {
+  isOpen: boolean;
   onClose: () => void;
   onSuccess: (trip: Trip) => void;
   showToast: (message: string, type: "success" | "error" | "info") => void;
@@ -421,138 +453,112 @@ function CreateTripModal({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4 overflow-y-auto"
-      onClick={onClose}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Create New Trip"
+      subtitle="Define your destination, dates, and shared budget."
+      size="md"
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 10 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        transition={{ duration: 0.2 }}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-2xl"
-      >
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">Create New Expedition</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Define your destination, dates, and budget.</p>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
-          >
-            <X className="h-5 w-5" />
-          </button>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <NeuInput
+          label="Trip Title"
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+          disabled={loading}
+          placeholder="e.g., Swiss Alps Adventure 2026"
+        />
+
+        <NeuInput
+          label="Destination"
+          type="text"
+          value={destination}
+          onChange={(e) => setDestination(e.target.value)}
+          required
+          disabled={loading}
+          placeholder="e.g., Zermatt, Switzerland"
+        />
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-brand-muted">
+            Trip Description &amp; Notes
+          </label>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            disabled={loading}
+            rows={3}
+            className="w-full rounded-xl border border-brand-ink/15 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-ink placeholder:text-brand-light focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 outline-none transition"
+            placeholder="e.g., Hiking Matterhorn, visiting Zermatt, and group dinners."
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-            <NeuInput
-              label="Trip Title"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              disabled={loading}
-              placeholder="e.g., Swiss Alps Adventure 2026"
-            />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <NeuInput
+            label="Start Date"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            required
+            disabled={loading}
+          />
+          <NeuInput
+            label="End Date"
+            type="date"
+            value={endDate}
+            min={startDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            required
+            disabled={loading}
+          />
+        </div>
 
-            <NeuInput
-              label="Destination"
-              type="text"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-              required
-              disabled={loading}
-              placeholder="e.g., Zermatt, Switzerland"
-            />
-
-            <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
-              Trip Description & Notes
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-brand-muted">
+              Base Currency
             </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
               disabled={loading}
-              rows={3}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition"
-              placeholder="e.g., Hiking Matterhorn, visiting Zermatt, and group dinners."
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <NeuInput
-              label="Start Date"
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              required
-              disabled={loading}
-            />
-            <NeuInput
-              label="End Date"
-              type="date"
-              value={endDate}
-              min={startDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              required
-              disabled={loading}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
-                Base Currency
-              </label>
-              <select
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                disabled={loading}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition cursor-pointer"
-              >
-                {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.symbol} {c.name} ({c.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <NeuInput
-              label="Budget Limit (Optional)"
-              type="number"
-              step="any"
-              value={budgetLimit}
-              onChange={(e) => setBudgetLimit(e.target.value)}
-              disabled={loading}
-              placeholder="e.g. 2500"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 transition"
+              className="w-full rounded-xl border border-brand-ink/15 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-ink focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 outline-none transition cursor-pointer"
             >
-              Cancel
-            </button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={loading || !title.trim() || !destination.trim()}
-              className="px-6 text-xs font-bold"
-            >
-              {loading ? "Creating..." : "Create Trip"}
-            </Button>
+              {CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.symbol} {c.name} ({c.code})
+                </option>
+              ))}
+            </select>
           </div>
-        </form>
-      </motion.div>
-    </motion.div>
+
+          <NeuInput
+            label="Budget Limit (Optional)"
+            type="number"
+            step="any"
+            value={budgetLimit}
+            onChange={(e) => setBudgetLimit(e.target.value)}
+            disabled={loading}
+            placeholder="e.g. 2500"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-brand-ink/8">
+          <Button type="button" variant="ghost" onClick={onClose} className="text-xs">
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={loading || !title.trim() || !destination.trim()}
+            className="px-6 text-xs font-semibold"
+          >
+            {loading ? "Creating..." : "Create Trip"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

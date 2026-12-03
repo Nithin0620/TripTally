@@ -117,6 +117,19 @@ export default function TripAIAssistantDrawer({
     if (node) node.scrollTop = node.scrollHeight;
   }, [sending, turns.length]);
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -124,23 +137,23 @@ export default function TripAIAssistantDrawer({
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-[60] flex justify-end"
     >
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-brand-ink/45 backdrop-blur-sm" onClick={onClose} />
 
       <motion.aside
         initial={{ x: "100%" }}
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ type: "spring", damping: 30, stiffness: 300 }}
-        className="relative flex h-full w-full flex-col bg-white shadow-2xl sm:max-w-lg"
+        className="relative flex h-full w-full flex-col bg-white shadow-warm-bar sm:max-w-lg"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-brand-ink/10 bg-brand-bg-soft/70 px-5 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-bg-mid text-brand-orange">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Trip AI Assistant</h2>
-              <p className="max-w-[240px] truncate text-[11px] text-slate-500">
+              <h2 className="font-serif-display text-lg font-normal text-brand-ink">Trip AI Assistant</h2>
+              <p className="max-w-[240px] truncate text-[11px] text-brand-muted">
                 {destination || tripTitle}
               </p>
             </div>
@@ -148,21 +161,21 @@ export default function TripAIAssistantDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-ink/8 hover:text-brand-ink"
             aria-label="Close AI assistant"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto bg-slate-50/70 px-4 py-5">
+        <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto bg-brand-bg-soft/40 px-4 py-5">
           {turns.length === 0 ? (
             <div className="mx-auto mt-10 max-w-[320px] text-center">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-bg-mid text-brand-orange">
                 <Sparkles className="h-7 w-7" />
               </div>
-              <p className="text-sm font-bold text-slate-800">Ask anything about this trip</p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              <p className="font-serif-display text-lg font-normal text-brand-ink">Ask anything about this trip</p>
+              <p className="mt-1 text-xs leading-relaxed text-brand-muted">
                 Get grounded suggestions using this trip&apos;s plan, spending, and live travel tools.
                 Answers are read-only.
               </p>
@@ -171,14 +184,14 @@ export default function TripAIAssistantDrawer({
             turns.map((turn) => (
               <div key={turn.id} className="space-y-3">
                 <div className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-violet-600 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-white shadow-sm">
+                  <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-ink px-3.5 py-2.5 text-xs font-medium leading-relaxed text-white shadow-sm">
                     {turn.question}
                   </div>
                 </div>
 
                 {turn.pending ? (
-                  <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-3 text-xs font-semibold text-slate-500 shadow-sm">
-                    <Loader2 className="h-4 w-4 animate-spin text-violet-600" />
+                  <div className="flex items-center gap-2 rounded-2xl border border-brand-ink/10 bg-white px-3.5 py-3 text-xs font-semibold text-brand-muted shadow-sm">
+                    <Loader2 className="h-4 w-4 animate-spin text-brand-orange" />
                     Checking trip context and live tools...
                   </div>
                 ) : null}
@@ -191,12 +204,12 @@ export default function TripAIAssistantDrawer({
                 ) : null}
 
                 {turn.response ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-violet-600">
+                  <div className="rounded-2xl border border-brand-ink/10 bg-white p-4 shadow-neu-sm">
+                    <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-brand-orange">
                       <Sparkles className="h-3.5 w-3.5" />
                       AI answer
                     </div>
-                    <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-700">
+                    <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-brand-ink">
                       {turn.response.answer}
                     </p>
 
@@ -213,7 +226,7 @@ export default function TripAIAssistantDrawer({
 
                     {turn.response.suggestions.length > 0 ? (
                       <div className="mt-4 space-y-2">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-brand-light">
                           Suggested next steps
                         </p>
                         {turn.response.suggestions.map((suggestion, index) => {
@@ -221,18 +234,18 @@ export default function TripAIAssistantDrawer({
                           return (
                             <div
                               key={`${turn.id}-suggestion-${index}`}
-                              className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                              className="rounded-xl border border-brand-ink/10 bg-brand-bg-soft/60 p-3"
                             >
                               <div className="flex items-start gap-2.5">
-                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-violet-600 shadow-sm">
+                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-brand-orange shadow-sm">
                                   <Icon className="h-3.5 w-3.5" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <p className="text-xs font-bold text-slate-800">{suggestion.title}</p>
-                                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                                  <p className="text-xs font-bold text-brand-ink">{suggestion.title}</p>
+                                  <p className="mt-1 text-[11px] leading-relaxed text-brand-muted">
                                     {suggestion.detail}
                                   </p>
-                                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+                                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-brand-light">
                                     {suggestion.placeName ? (
                                       <span className="inline-flex items-center gap-1">
                                         <MapPin className="h-3 w-3" />
@@ -254,7 +267,7 @@ export default function TripAIAssistantDrawer({
                                     <button
                                       type="button"
                                       onClick={() => onAddSuggestion(suggestion)}
-                                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold text-white transition-colors hover:bg-slate-700"
+                                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-brand-ink px-2.5 py-1.5 text-[10px] font-bold text-white transition-colors hover:bg-brand-orange"
                                     >
                                       <Plus className="h-3 w-3" />
                                       Add to itinerary
@@ -268,7 +281,7 @@ export default function TripAIAssistantDrawer({
                       </div>
                     ) : null}
 
-                    <p className="mt-3 text-[10px] text-slate-400">
+                    <p className="mt-3 text-[10px] text-brand-light">
                       {turn.response.meta.provider} · {turn.response.meta.modelId}
                       {turn.response.cached ? " · cached" : ""}
                     </p>
@@ -279,7 +292,7 @@ export default function TripAIAssistantDrawer({
           )}
         </div>
 
-        <div className="border-t border-slate-200 p-4">
+        <div className="border-t border-brand-ink/10 bg-brand-bg-soft/40 p-4">
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
             {QUICK_QUESTIONS.map((question) => (
               <button
@@ -287,7 +300,7 @@ export default function TripAIAssistantDrawer({
                 type="button"
                 onClick={() => void ask(question)}
                 disabled={sending}
-                className="shrink-0 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-[10px] font-semibold text-violet-700 transition-colors hover:bg-violet-100 disabled:opacity-40"
+                className="shrink-0 rounded-full border border-brand-orange/25 bg-brand-bg-soft px-3 py-1.5 text-[10px] font-semibold text-brand-orange transition-colors hover:bg-brand-bg-mid disabled:opacity-40"
               >
                 {question}
               </button>
@@ -306,19 +319,19 @@ export default function TripAIAssistantDrawer({
               rows={1}
               maxLength={1000}
               placeholder="Ask about this trip..."
-              className="max-h-32 min-h-[42px] flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
+              className="max-h-32 min-h-[42px] flex-1 resize-none rounded-xl border border-brand-ink/15 bg-white px-3.5 py-2.5 text-xs text-brand-ink outline-none transition placeholder:text-brand-light focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
             />
             <button
               type="button"
               onClick={() => void ask(draft)}
               disabled={!draft.trim() || sending}
-              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white transition-colors hover:bg-violet-700 disabled:opacity-40"
+              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-brand-orange text-white transition-colors hover:bg-brand-accent-hover disabled:opacity-40"
               aria-label="Ask AI"
             >
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </button>
           </div>
-          <p className="mt-2 text-center text-[10px] text-slate-400">
+          <p className="mt-2 text-center text-[10px] text-brand-light">
             Suggestions are read-only. Confirm before adding anything to the itinerary.
           </p>
         </div>

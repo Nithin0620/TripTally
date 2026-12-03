@@ -38,9 +38,9 @@ export default function RealtimePresence({
         {isConnected ? (
           <Wifi size={14} className="text-emerald-500" />
         ) : (
-          <WifiOff size={14} className="text-slate-400" />
+          <WifiOff size={14} className="text-brand-light" />
         )}
-        <span className="text-xs text-[#64748B]">
+        <span className="text-xs text-brand-muted">
           {isConnected ? "Live" : "Offline"}
         </span>
       </div>
@@ -58,7 +58,7 @@ export default function RealtimePresence({
                   exit={{ scale: 0, x: -10 }}
                   className="relative"
                 >
-                  <div className="h-7 w-7 rounded-full bg-[#3B82F6] border-2 border-white flex items-center justify-center text-[10px] font-bold text-white shadow-sm">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-brand-ink text-[10px] font-bold text-white shadow-sm">
                     {member.name?.charAt(0)?.toUpperCase() || "?"}
                   </div>
                   <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-white" />
@@ -67,12 +67,12 @@ export default function RealtimePresence({
             </AnimatePresence>
           </div>
           {otherMembers.length > 4 && (
-            <span className="ml-2 text-xs text-[#64748B]">
+            <span className="ml-2 text-xs text-brand-muted">
               +{otherMembers.length - 4} more
             </span>
           )}
           {otherMembers.length <= 4 && otherMembers.length > 0 && (
-            <span className="ml-2 text-xs text-[#64748B]">
+            <span className="ml-2 text-xs text-brand-muted">
               {otherMembers.length === 1
                 ? `${otherMembers[0].name} is here`
                 : `${otherMembers.length} others here`}

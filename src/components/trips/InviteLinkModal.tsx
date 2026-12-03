@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Check, Copy, Link2, Loader2, Share2, X } from "lucide-react";
+import { Check, Copy, Loader2, Share2 } from "lucide-react";
 import { apiClient } from "@/lib/api";
-import { modalBackdrop, modalContent } from "@/lib/animations";
 import Button from "@/components/ui/Button";
+import Modal from "@/components/ui/Modal";
 
 interface InviteLinkModalProps {
   tripId: string;
@@ -88,84 +87,57 @@ export default function InviteLinkModal({
   };
 
   return (
-    <motion.div
-      variants={modalBackdrop}
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title="Invite to this trip"
+      subtitle="Anyone with the link can join"
+      size="sm"
     >
-      <motion.div
-        variants={modalContent}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        onClick={(event) => event.stopPropagation()}
-        className="relative w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xl"
-      >
-        <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Link2 className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Invite to this trip</h2>
-              <p className="text-xs text-slate-500">Anyone with the link can join</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close invite modal"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+      <label className="mb-1.5 block text-xs font-semibold text-brand-muted">
+        Shareable invite link
+      </label>
+      <div className="flex items-center gap-2 rounded-xl border border-brand-ink/15 bg-brand-bg-soft p-1.5">
+        <input
+          readOnly
+          value={loading ? "Creating your invite link..." : inviteLink}
+          onFocus={(event) => event.target.select()}
+          className="min-w-0 flex-1 bg-transparent px-2 text-xs font-medium text-brand-ink outline-none"
+        />
+        <Button
+          type="button"
+          variant="primary"
+          onClick={() => void handleCopy()}
+          disabled={loading || !inviteLink}
+          className="shrink-0 px-3 py-2 text-xs gap-1.5"
+        >
+          {loading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : copied ? (
+            <Check className="h-3.5 w-3.5" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" />
+          )}
+          <span>{copied ? "Copied" : "Copy"}</span>
+        </Button>
+      </div>
 
-        <label className="mb-1.5 block text-xs font-semibold text-slate-700">Shareable invite link</label>
-        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
-          <input
-            readOnly
-            value={loading ? "Creating your invite link..." : inviteLink}
-            onFocus={(event) => event.target.select()}
-            className="min-w-0 flex-1 bg-transparent px-2 text-xs font-medium text-slate-700 outline-none"
-          />
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => void handleCopy()}
-            disabled={loading || !inviteLink}
-            className="shrink-0 px-3 py-2 text-xs gap-1.5"
-          >
-            {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : copied ? (
-              <Check className="h-3.5 w-3.5" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            <span>{copied ? "Copied" : "Copy"}</span>
-          </Button>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-[11px] text-slate-500">
-            {expiresAt
-              ? `Link expires ${new Date(expiresAt).toLocaleDateString()}`
-              : "Link stays active for 7 days"}
-          </p>
-          <button
-            type="button"
-            onClick={() => void handleShare()}
-            disabled={loading || !inviteLink}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 transition-colors hover:text-blue-700 disabled:opacity-40"
-          >
-            <Share2 className="h-3.5 w-3.5" />
-            <span>Share</span>
-          </button>
-        </div>
-      </motion.div>
-    </motion.div>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <p className="text-[11px] text-brand-muted">
+          {expiresAt
+            ? `Link expires ${new Date(expiresAt).toLocaleDateString()}`
+            : "Link stays active for 7 days"}
+        </p>
+        <button
+          type="button"
+          onClick={() => void handleShare()}
+          disabled={loading || !inviteLink}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-orange transition-colors hover:text-brand-accent-hover disabled:opacity-40"
+        >
+          <Share2 className="h-3.5 w-3.5" />
+          <span>Share</span>
+        </button>
+      </div>
+    </Modal>
   );
 }

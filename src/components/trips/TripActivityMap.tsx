@@ -5,6 +5,7 @@ import { Activity } from "@/types";
 import { INDIA_CENTER, MAPBOX_STYLE } from "@/lib/mapbox";
 import { parseActivityNotes } from "@/utils/activity";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { MapPin, Map as MapIcon } from "lucide-react";
 
 interface TripActivityMapProps {
   activities: Activity[];
@@ -110,9 +111,9 @@ export default function TripActivityMap({
       markerElement.style.width = "28px";
       markerElement.style.height = "28px";
       markerElement.style.borderRadius = "9999px";
-      markerElement.style.background = "#2563eb";
+      markerElement.style.background = "#f39419";
       markerElement.style.border = "3px solid #ffffff";
-      markerElement.style.boxShadow = "0 4px 12px rgba(37, 99, 235, 0.45)";
+      markerElement.style.boxShadow = "0 4px 12px rgba(243, 148, 25, 0.45)";
 
       const popupContent = document.createElement("div");
       popupContent.className = "triptally-map-popup";
@@ -124,7 +125,7 @@ export default function TripActivityMap({
       title.style.margin = "0 0 4px";
       title.style.fontSize = "13px";
       title.style.fontWeight = "700";
-      title.style.color = "#0f172a";
+      title.style.color = "#1d1a1c";
       title.textContent = activity.title;
       popupContent.appendChild(title);
 
@@ -135,7 +136,7 @@ export default function TripActivityMap({
         meta.className = "triptally-map-popup-description";
         meta.style.margin = "0";
         meta.style.fontSize = "11px";
-        meta.style.color = "#64748b";
+        meta.style.color = "#5c5156";
         meta.textContent = metaText;
         popupContent.appendChild(meta);
       }
@@ -145,7 +146,7 @@ export default function TripActivityMap({
         description.className = "triptally-map-popup-description";
         description.style.margin = "6px 0 0";
         description.style.fontSize = "11px";
-        description.style.color = "#475569";
+        description.style.color = "#1d1a1c";
         description.style.whiteSpace = "pre-line";
         description.textContent = parsed.description;
         popupContent.appendChild(description);
@@ -180,10 +181,10 @@ export default function TripActivityMap({
   if (mapError) {
     return (
       <div
-        className={`flex items-center justify-center rounded-2xl border border-white/40 bg-white/30 p-6 text-center text-sm text-[#64748B] ${className}`}
+        className={`flex items-center justify-center rounded-2xl border border-brand-ink/10 bg-white/60 p-6 text-center text-sm text-brand-muted ${className}`}
       >
         <div>
-          <p className="text-3xl mb-2">🗺️</p>
+          <MapIcon className="mx-auto mb-2 h-8 w-8 text-brand-orange" />
           <p>{mapError}</p>
         </div>
       </div>
@@ -193,12 +194,12 @@ export default function TripActivityMap({
   if (!hasActivities) {
     return (
       <div
-        className={`flex items-center justify-center rounded-2xl border border-white/40 bg-white/30 p-6 text-center text-sm text-[#64748B] ${className}`}
+        className={`flex items-center justify-center rounded-2xl border border-brand-ink/10 bg-white/60 p-6 text-center text-sm text-brand-muted ${className}`}
       >
         <div>
-          <p className="text-3xl mb-2">📍</p>
+          <MapPin className="mx-auto mb-2 h-8 w-8 text-brand-orange" />
           <p>No activities with coordinates</p>
-          <p className="text-xs text-[#94A3B8] mt-1">
+          <p className="mt-1 text-xs text-brand-light">
             Add location data to activities to see them on the map
           </p>
         </div>
@@ -209,13 +210,13 @@ export default function TripActivityMap({
   return (
     <div className={`relative ${className}`}>
       {loading && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50 rounded-2xl">
+        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-brand-bg-soft/70">
           <LoadingSpinner text="Loading map..." />
         </div>
       )}
       <div
         ref={mapContainerRef}
-        className="h-full w-full rounded-2xl border border-white/40"
+        className="h-full w-full rounded-2xl border border-brand-ink/10"
       />
     </div>
   );

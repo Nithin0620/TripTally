@@ -73,24 +73,24 @@ export default function TripActivityFeed({ tripId }: TripActivityFeedProps) {
   return (
     <NeuCard>
       <div className="mb-5 flex items-center gap-2.5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-bg-mid text-brand-orange">
           <Bell className="h-4 w-4" />
         </div>
         <div>
-          <h3 className="text-base font-bold text-slate-900">Trip Activity</h3>
-          <p className="text-[11px] text-slate-500">Updates from everyone on this trip</p>
+          <h3 className="text-base font-bold text-brand-ink">Trip Activity</h3>
+          <p className="text-[11px] text-brand-muted">Updates from everyone on this trip</p>
         </div>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-xs font-semibold text-slate-400">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <div className="flex items-center justify-center py-12 text-xs font-semibold text-brand-muted">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-brand-orange" />
           Loading activity...
         </div>
       ) : notifications.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-white/50 p-6 text-center">
-          <p className="text-sm font-bold text-slate-700">No trip activity yet</p>
-          <p className="mt-1 text-[11px] text-slate-500">
+        <div className="rounded-2xl border border-dashed border-brand-ink/15 bg-white/60 p-6 text-center">
+          <p className="text-sm font-bold text-brand-ink">No trip activity yet</p>
+          <p className="mt-1 text-[11px] text-brand-muted">
             Invites, expenses, and itinerary changes will show up here.
           </p>
         </div>
@@ -101,19 +101,19 @@ export default function TripActivityFeed({ tripId }: TripActivityFeedProps) {
               key={notification.id}
               className={`flex gap-3 rounded-2xl border p-3 ${
                 notification.read
-                  ? "border-slate-200 bg-white/60"
-                  : "border-blue-200/70 bg-blue-50/50"
+                  ? "border-brand-ink/10 bg-white/60"
+                  : "border-brand-orange/25 bg-brand-bg-soft/70"
               }`}
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-base shadow-sm">
                 {NOTIFICATION_ICONS[notification.type] || "🔔"}
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-800">{notification.title}</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+                <p className="text-xs font-bold text-brand-ink">{notification.title}</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-brand-muted">
                   {notification.message}
                 </p>
-                <p className="mt-1 text-[10px] text-slate-400">
+                <p className="mt-1 text-[10px] text-brand-light">
                   {new Date(notification.created_at).toLocaleString()}
                 </p>
               </div>

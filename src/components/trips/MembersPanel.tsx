@@ -71,15 +71,15 @@ export default function MembersPanel({
       <NeuCard>
         <div className="mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-bg-mid text-brand-orange">
               <Users className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Trip Members</h3>
-              <p className="text-[11px] text-slate-500">Roles control what each person can change</p>
+              <h3 className="text-base font-bold text-brand-ink">Trip Members</h3>
+              <p className="text-[11px] text-brand-muted">Roles control what each person can change</p>
             </div>
           </div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
+          <span className="rounded-full bg-brand-bg-soft px-2.5 py-1 text-[10px] font-bold text-brand-ink">
             {members.length} {members.length === 1 ? "person" : "people"}
           </span>
         </div>
@@ -94,24 +94,24 @@ export default function MembersPanel({
             return (
               <div
                 key={member.id}
-                className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/70 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-2xl border border-brand-ink/10 bg-white/85 p-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-bold text-white">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-ink text-sm font-bold text-white">
                     {(user?.name || user?.email || "?").charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-sm font-bold text-slate-900">
+                      <p className="truncate text-sm font-bold text-brand-ink">
                         {user?.name || user?.email || "Unknown member"}
                       </p>
                       {isSelf && (
-                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-500">
+                        <span className="rounded-md bg-brand-bg-mid px-1.5 py-0.5 text-[9px] font-bold uppercase text-brand-ink">
                           You
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-[11px] text-slate-500">{user?.email || ""}</p>
+                    <p className="truncate text-[11px] text-brand-muted">{user?.email || ""}</p>
                   </div>
                 </div>
 
@@ -134,7 +134,7 @@ export default function MembersPanel({
                         onChange={(event) =>
                           handleRoleChange(member, event.target.value as TripRole)
                         }
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-blue-400"
+                        className="rounded-lg border border-brand-ink/15 bg-brand-bg-soft px-2 py-1.5 text-[11px] font-semibold text-brand-ink outline-none focus:border-brand-orange"
                         aria-label={`Role for ${user?.name || user?.email || "member"}`}
                       >
                         {ROLES.map((role) => (
@@ -148,7 +148,7 @@ export default function MembersPanel({
                         onClick={() => handleRemove(member)}
                         disabled={isUpdating}
                         title="Remove member"
-                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                        className="rounded-lg p-1.5 text-brand-light transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -157,10 +157,10 @@ export default function MembersPanel({
                     <span
                       className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold ${
                         member.role === "owner"
-                          ? "bg-amber-50 text-amber-700"
+                          ? "bg-brand-star/20 text-amber-700"
                           : member.role === "editor"
-                            ? "bg-blue-50 text-blue-700"
-                            : "bg-slate-100 text-slate-600"
+                            ? "bg-brand-bg-mid text-brand-orange"
+                            : "bg-brand-bg-soft text-brand-muted"
                       }`}
                     >
                       <Shield className="h-3 w-3" />
@@ -174,7 +174,7 @@ export default function MembersPanel({
         </div>
 
         {!canManage && (
-          <p className="mt-4 text-center text-[11px] text-slate-400">
+          <p className="mt-4 text-center text-[11px] text-brand-light">
             Only trip owners can change roles or remove members.
           </p>
         )}
