@@ -5,6 +5,8 @@
 @tailwind utilities;
 
 :root {
+  --font-urbanist: Arial;
+  --font-gilda: Georgia;
   --ease: cubic-bezier(0.65, 0, 0.35, 1);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   --bg-peach: #f7d9c6;
