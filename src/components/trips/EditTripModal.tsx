@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { tripsApi, UpdateTripData } from "@/lib/api/trips";
 import { Trip } from "@/types";
 import { CURRENCIES } from "@/utils/currency";
 import Button from "@/components/ui/Button";
 import NeuInput from "@/components/ui/NeuInput";
-import { modalBackdrop, modalContent } from "@/lib/animations";
+import Modal from "@/components/ui/Modal";
 import { Upload, X, Image } from "lucide-react";
 
 interface EditTripModalProps {
@@ -130,34 +129,21 @@ export default function EditTripModal({
   };
 
   return (
-    <AnimatePresence>
-      <motion.div
-        variants={modalBackdrop}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
-        onClick={onClose}
-      >
-        <motion.div
-          variants={modalContent}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md"
-        >
-          <div className="glass-card rounded-3xl p-8">
-            <h2 className="mb-6 text-2xl font-bold text-[#0F172A]">Edit Trip</h2>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <NeuInput
-                label="Trip Title"
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                disabled={loading}
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title="Edit Trip"
+      subtitle="Update your destination, dates, cover photo, or budget."
+      size="md"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <NeuInput
+          label="Trip Title"
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+          disabled={loading}
                 placeholder="e.g., Summer Europe Trip"
               />
 
@@ -172,7 +158,7 @@ export default function EditTripModal({
               />
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#475569]">
+                <label className="mb-2 block text-sm font-medium text-brand-muted">
                   Description
                 </label>
                 <textarea
@@ -180,7 +166,7 @@ export default function EditTripModal({
                   onChange={(e) => setDescription(e.target.value)}
                   disabled={loading}
                   rows={3}
-                  className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] placeholder-[#94A3B8] transition-all duration-300 disabled:opacity-50"
+                  className="neu-input w-full rounded-xl px-4 py-3 text-brand-ink placeholder:text-brand-light transition-all duration-300 disabled:opacity-50"
                   placeholder="Optional description"
                 />
               </div>
@@ -207,7 +193,7 @@ export default function EditTripModal({
 
               {/* Cover Image Upload */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#475569]">
+                <label className="mb-2 block text-sm font-medium text-brand-muted">
                   Cover Image
                 </label>
                 {coverImage ? (
@@ -236,19 +222,19 @@ export default function EditTripModal({
                     onClick={() => fileInputRef.current?.click()}
                     className={`flex h-32 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
                       dragOver
-                        ? "border-[#3B82F6] bg-blue-50"
-                        : "border-slate-200 hover:border-[#3B82F6] hover:bg-slate-50"
+                        ? "border-brand-orange bg-brand-bg-soft"
+                        : "border-brand-ink/15 hover:border-brand-orange hover:bg-brand-bg-soft"
                     }`}
                   >
                     {uploading ? (
-                      <div className="text-sm text-[#64748B]">Uploading...</div>
+                      <div className="text-sm text-brand-muted">Uploading...</div>
                     ) : (
                       <>
-                        <Upload size={24} className="mb-2 text-slate-400" />
-                        <p className="text-sm text-[#64748B]">
+                        <Upload size={24} className="mb-2 text-brand-light" />
+                        <p className="text-sm text-brand-muted">
                           Click or drag to upload
                         </p>
-                        <p className="text-xs text-[#94A3B8]">
+                        <p className="text-xs text-brand-light">
                           JPEG, PNG, WebP • Max 5MB
                         </p>
                       </>
@@ -262,7 +248,7 @@ export default function EditTripModal({
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <p className="mt-1 text-xs text-[#94A3B8]">
+                <p className="mt-1 text-xs text-brand-light">
                   Or paste an image URL:
                 </p>
                 <NeuInput
@@ -276,14 +262,14 @@ export default function EditTripModal({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-[#475569]">
+                  <label className="mb-2 block text-sm font-medium text-brand-muted">
                     Currency
                   </label>
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
                     disabled={loading}
-                    className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
+                    className="neu-input w-full rounded-xl px-4 py-3 text-brand-ink transition-all duration-300"
                   >
                     {CURRENCIES.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -303,28 +289,25 @@ export default function EditTripModal({
                 />
               </div>
 
-              <div className="flex gap-3 pt-4">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={onClose}
-                  className="flex-1"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  className="flex-1"
-                  onClick={undefined}
-                >
-                  {loading ? "Saving..." : "Save Changes"}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+        <div className="flex gap-3 pt-4 border-t border-brand-ink/8">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onClose}
+            className="flex-1"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            className="flex-1"
+            disabled={loading}
+          >
+            {loading ? "Saving..." : "Save Changes"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

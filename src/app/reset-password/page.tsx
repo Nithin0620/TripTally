@@ -49,19 +49,19 @@ function ResetPasswordContent() {
 
   return (
     <>
-      <div className="min-h-screen flex items-center justify-center px-4 py-24">
+      <div className="min-h-screen flex items-center justify-center px-4 py-28">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="w-full max-w-md rounded-3xl border border-slate-200/90 bg-white/95 p-8 shadow-2xl backdrop-blur-xl"
+          className="w-full max-w-md rounded-3xl border border-brand-ink/10 bg-white/95 p-8 shadow-warm-bar backdrop-blur-xl"
         >
           <div className="text-center mb-8">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-500/25">
-              <Compass className="h-6 w-6" />
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-ink text-white shadow-neu-sm">
+              <Compass className="h-6 w-6 text-brand-orange" />
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-slate-900">Choose a new password</h1>
-            <p className="mt-1 text-sm text-slate-500">Use at least 8 characters.</p>
+            <h1 className="font-serif-display text-3xl font-normal tracking-tight text-brand-ink">Choose a new password</h1>
+            <p className="mt-1 text-sm text-brand-muted">Use at least 8 characters.</p>
           </div>
 
           {!token ? (
@@ -97,7 +97,7 @@ function ResetPasswordContent() {
                 required
                 disabled={loading}
               />
-              <Button type="submit" variant="primary" disabled={loading || !password || !confirmPassword} className="w-full py-3">
+              <Button type="submit" variant="primary" disabled={loading || !password || !confirmPassword} className="w-full py-3 gap-2">
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                 <span>Update password</span>
               </Button>

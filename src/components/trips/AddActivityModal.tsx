@@ -1,20 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { activitiesApi } from "@/lib/api/activities";
 import { Activity, Place } from "@/types";
-import { modalBackdrop, modalContent } from "@/lib/animations";
 import { buildActivityNotes } from "@/utils/activity";
 import Button from "@/components/ui/Button";
 import NeuInput from "@/components/ui/NeuInput";
+import Modal from "@/components/ui/Modal";
 import {
   Calendar,
   Clock,
   MapPin,
   Tag,
   FileText,
-  X,
   Compass,
   Utensils,
   Camera,
@@ -46,11 +44,11 @@ interface AddActivityModalProps {
 }
 
 const CATEGORIES = [
-  { id: "Sightseeing", icon: Camera, color: "text-blue-600 bg-blue-50" },
+  { id: "Sightseeing", icon: Camera, color: "text-brand-orange bg-brand-bg-soft" },
   { id: "Food & Dining", icon: Utensils, color: "text-amber-600 bg-amber-50" },
   { id: "Adventure", icon: Compass, color: "text-emerald-600 bg-emerald-50" },
   { id: "Relaxation", icon: Palmtree, color: "text-purple-600 bg-purple-50" },
-  { id: "Transport", icon: Car, color: "text-slate-600 bg-slate-50" },
+  { id: "Transport", icon: Car, color: "text-brand-muted bg-brand-bg-soft" },
 ];
 
 const PLACE_CATEGORIES = ["Beaches", "Mountains", "Cities", "Spiritual", "Luxury"] as const;
@@ -271,46 +269,18 @@ export default function AddActivityModal({
   };
 
   return (
-    <motion.div
-      variants={modalBackdrop}
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
-      onClick={onClose}
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title="Add Itinerary Activity"
+      subtitle="Plan a place, meal, or event for your trip"
+      size="md"
     >
-      <motion.div
-        variants={modalContent}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg rounded-3xl border border-slate-200/90 bg-white/95 p-6 shadow-2xl backdrop-blur-xl max-h-[90vh] overflow-y-auto"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-              <Calendar className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Add Itinerary Activity</h2>
-              <p className="text-xs text-slate-500">Plan a place, meal, or event for your trip</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+      {/* Form */}
+      <form onSubmit={handleSubmit} className="space-y-4">
           {/* Title */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-brand-muted mb-1">
               Activity Title *
             </label>
             <NeuInput
@@ -326,8 +296,8 @@ export default function AddActivityModal({
           {/* Date & Time Slot Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5 text-slate-400" />
+              <label className="block text-xs font-semibold text-brand-muted mb-1 flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5 text-brand-light" />
                 <span>Date *</span>
               </label>
               <input
@@ -337,13 +307,13 @@ export default function AddActivityModal({
                 max={endDate}
                 onChange={(e) => setDate(e.target.value)}
                 required
-                className="w-full text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full text-xs font-medium rounded-xl border border-brand-ink/15 bg-brand-bg-soft p-2.5 text-brand-ink focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/30"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5 text-slate-400" />
+              <label className="block text-xs font-semibold text-brand-muted mb-1 flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5 text-brand-light" />
                 <span>Time Slot (Optional)</span>
               </label>
               <input
@@ -351,15 +321,15 @@ export default function AddActivityModal({
                 placeholder="e.g. 10:00 AM – 1:00 PM"
                 value={timeSlot}
                 onChange={(e) => setTimeSlot(e.target.value)}
-                className="w-full text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full text-xs font-medium rounded-xl border border-brand-ink/15 bg-brand-bg-soft p-2.5 text-brand-ink placeholder:text-brand-light focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/30"
               />
             </div>
           </div>
 
           {/* Location */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 text-slate-400" />
+            <label className="block text-xs font-semibold text-brand-muted mb-1 flex items-center gap-1">
+              <MapPin className="h-3.5 w-3.5 text-brand-light" />
               <span>Location / Address</span>
             </label>
             <NeuInput
@@ -373,7 +343,7 @@ export default function AddActivityModal({
                 type="button"
                 onClick={handleGeocode}
                 disabled={geocoding || !location.trim()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-brand-orange/25 bg-brand-bg-soft px-2.5 py-1.5 text-[11px] font-bold text-brand-orange transition-colors hover:bg-brand-bg-mid disabled:opacity-50"
               >
                 {geocoding ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -399,7 +369,7 @@ export default function AddActivityModal({
                 type="button"
                 onClick={handleFindNearby}
                 disabled={suggestionsLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-brand-ink/15 bg-brand-bg-soft px-2.5 py-1.5 text-[11px] font-bold text-brand-muted transition-colors hover:bg-brand-bg-mid disabled:opacity-50"
               >
                 {suggestionsLoading ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -410,30 +380,30 @@ export default function AddActivityModal({
               </button>
             </div>
             {showSuggestions && (
-              <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <div className="mt-2 overflow-hidden rounded-xl border border-brand-ink/10 bg-white">
                 {suggestionsLoading ? (
-                  <p className="px-3 py-2 text-[11px] text-slate-500">Searching places...</p>
+                  <p className="px-3 py-2 text-[11px] text-brand-muted">Searching places...</p>
                 ) : suggestions.length ? (
                   suggestions.map((place) => (
                     <button
                       key={place.id}
                       type="button"
                       onClick={() => handleSelectPlace(place)}
-                      className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-3 py-2 text-left last:border-b-0 hover:bg-blue-50/60"
+                      className="flex w-full items-center justify-between gap-3 border-b border-brand-ink/8 px-3 py-2 text-left last:border-b-0 hover:bg-brand-bg-soft"
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-xs font-semibold text-slate-800">
+                        <span className="block truncate text-xs font-semibold text-brand-ink">
                           {place.name}
                         </span>
-                        <span className="block truncate text-[10px] text-slate-500">
+                        <span className="block truncate text-[10px] text-brand-muted">
                           {place.state} · {place.category}
                         </span>
                       </span>
-                      <span className="shrink-0 text-[10px] font-bold text-blue-600">Use</span>
+                      <span className="shrink-0 text-[10px] font-bold text-brand-orange">Use</span>
                     </button>
                   ))
                 ) : (
-                  <p className="px-3 py-2 text-[11px] text-slate-500">No matching places found.</p>
+                  <p className="px-3 py-2 text-[11px] text-brand-muted">No matching places found.</p>
                 )}
               </div>
             )}
@@ -441,7 +411,7 @@ export default function AddActivityModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-brand-muted mb-1">
                 Latitude (Optional)
               </label>
               <NeuInput
@@ -453,7 +423,7 @@ export default function AddActivityModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-brand-muted mb-1">
                 Longitude (Optional)
               </label>
               <NeuInput
@@ -468,8 +438,8 @@ export default function AddActivityModal({
 
           {/* Category Chips */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1">
-              <Tag className="h-3.5 w-3.5 text-slate-400" />
+            <label className="block text-xs font-semibold text-brand-muted mb-1.5 flex items-center gap-1">
+              <Tag className="h-3.5 w-3.5 text-brand-light" />
               <span>Category</span>
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -483,8 +453,8 @@ export default function AddActivityModal({
                     onClick={() => setCategory(cat.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                       isSelected
-                        ? "border-blue-500 bg-blue-50 text-blue-700 shadow-sm"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                        ? "border-brand-orange bg-brand-bg-soft text-brand-orange shadow-sm"
+                        : "border-brand-ink/15 bg-brand-bg-soft text-brand-muted hover:bg-brand-bg-mid"
                     }`}
                   >
                     <Icon className="h-3 w-3" />
@@ -497,8 +467,8 @@ export default function AddActivityModal({
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-              <FileText className="h-3.5 w-3.5 text-slate-400" />
+            <label className="block text-xs font-semibold text-brand-muted mb-1 flex items-center gap-1">
+              <FileText className="h-3.5 w-3.5 text-brand-light" />
               <span>Notes & Tips</span>
             </label>
             <textarea
@@ -506,12 +476,12 @@ export default function AddActivityModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              className="w-full text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="w-full text-xs font-medium rounded-xl border border-brand-ink/15 bg-brand-bg-soft p-2.5 text-brand-ink placeholder:text-brand-light focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/30 resize-none"
             />
           </div>
 
           {/* Footer Actions */}
-          <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2.5 pt-3 border-t border-brand-ink/8">
             <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>
               Cancel
             </Button>
@@ -520,7 +490,6 @@ export default function AddActivityModal({
             </Button>
           </div>
         </form>
-      </motion.div>
-    </motion.div>
+    </Modal>
   );
 }

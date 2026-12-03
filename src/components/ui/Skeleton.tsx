@@ -7,7 +7,7 @@ interface SkeletonProps {
 export default function Skeleton({ className = "" }: SkeletonProps) {
   return (
     <div
-      className={`animate-pulse rounded-xl bg-slate-200/80 ${className}`}
+      className={`animate-pulse rounded-xl bg-brand-sand/55 ${className}`}
       aria-hidden="true"
     />
   );

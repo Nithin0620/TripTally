@@ -105,12 +105,12 @@ export default function DayByDayItinerary({
 
   if (dayGroups.length === 0) {
     return (
-      <div className="text-center py-16 rounded-3xl border border-dashed border-slate-200 bg-white/50 p-8">
-        <div className="h-12 w-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+      <div className="rounded-3xl border border-dashed border-brand-ink/15 bg-white/60 p-8 py-16 text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-bg-mid text-brand-orange">
           <Calendar className="h-6 w-6" />
         </div>
-        <h3 className="text-base font-bold text-slate-800">No scheduled activities</h3>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-5">
+        <h3 className="text-base font-bold text-brand-ink">No scheduled activities</h3>
+        <p className="mx-auto mt-1 mb-5 max-w-sm text-xs text-brand-muted">
           Start assembling your trip timeline by adding activities or generating an itinerary with AI.
         </p>
         {onAddActivity && (
@@ -131,7 +131,7 @@ export default function DayByDayItinerary({
       className="relative"
     >
       {/* Visual Timeline Spine */}
-      <div className="absolute left-6 top-6 bottom-6 w-0.5 bg-gradient-to-b from-blue-500 via-blue-400/40 to-slate-200" />
+      <div className="absolute left-6 top-6 bottom-6 w-0.5 bg-gradient-to-b from-brand-orange via-brand-star/40 to-brand-ink/10" />
 
       <div className="space-y-10">
         {dayGroups.map((day) => {
@@ -140,15 +140,15 @@ export default function DayByDayItinerary({
               {/* Day Header Marker */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="relative z-10 w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 flex flex-col items-center justify-center shadow-md shadow-blue-500/20 text-white shrink-0">
+                  <div className="relative z-10 flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-brand-orange to-brand-accent-hover text-white shadow-md shadow-brand-orange/25">
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 leading-none">Day</span>
                     <span className="text-base font-black leading-none mt-0.5">{day.dayNum}</span>
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 leading-snug">
+                    <h3 className="text-base font-bold leading-snug text-brand-ink">
                       {day.label}
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-brand-muted">
                       {day.activities.length} {day.activities.length === 1 ? "activity" : "activities"} planned
                     </p>
                   </div>
@@ -159,7 +159,7 @@ export default function DayByDayItinerary({
                   <button
                     type="button"
                     onClick={() => onAddActivity(day.date)}
-                    className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-xl transition-colors border border-blue-200/60"
+                    className="inline-flex items-center gap-1.5 self-start rounded-xl border border-brand-orange/25 bg-brand-bg-mid px-3 py-1.5 text-xs font-bold text-brand-orange transition-colors hover:bg-brand-bg sm:self-auto"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add to Day {day.dayNum}</span>
@@ -170,12 +170,12 @@ export default function DayByDayItinerary({
               {/* Activities Stream for this Day */}
               <div className="ml-16 space-y-3">
                 {day.activities.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-200 bg-white/40 p-4 text-center">
-                    <p className="text-xs text-slate-500 font-medium">No activities scheduled for this day yet.</p>
+                  <div className="rounded-2xl border border-dashed border-brand-ink/15 bg-white/50 p-4 text-center">
+                    <p className="text-xs font-medium text-brand-muted">No activities scheduled for this day yet.</p>
                     {onAddActivity && (
                       <button
                         onClick={() => onAddActivity(day.date)}
-                        className="text-xs text-blue-600 hover:text-blue-700 font-semibold mt-1 inline-flex items-center gap-1"
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-orange hover:text-brand-accent-hover"
                       >
                         <Plus className="h-3 w-3" />
                         <span>Schedule something</span>
@@ -197,7 +197,7 @@ export default function DayByDayItinerary({
                       >
                         <NeuCard
                           className={`!p-4 group transition-all ${
-                            isCompleted ? "opacity-60 bg-slate-50/80" : "hover:border-slate-300"
+                            isCompleted ? "opacity-60 bg-brand-bg-soft/70" : "hover:border-brand-ink/20"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -212,7 +212,7 @@ export default function DayByDayItinerary({
                                 className={`mt-0.5 rounded-lg p-1 transition-colors shrink-0 ${
                                   isCompleted
                                     ? "text-emerald-600 bg-emerald-50 hover:bg-emerald-100"
-                                    : "text-slate-400 hover:text-blue-600 hover:bg-blue-50"
+                                    : "text-brand-light hover:text-brand-orange hover:bg-brand-bg-soft"
                                 }`}
                               >
                                 {isCompleted ? (
@@ -225,18 +225,18 @@ export default function DayByDayItinerary({
                               <div className="flex-1 min-w-0">
                                 {/* Metadata Row (Slot index, Time, Location) */}
                                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                                  <span className="inline-flex items-center text-[10px] font-bold text-blue-700 bg-blue-50/90 rounded-md px-1.5 py-0.5 border border-blue-200/50">
+                                  <span className="inline-flex items-center rounded-md border border-brand-ink/10 bg-brand-bg-mid px-1.5 py-0.5 text-[10px] font-bold text-brand-ink">
                                     Slot {idx + 1}
                                   </span>
 
                                   {parsed.category && (
-                                    <span className="inline-flex items-center text-[10px] font-bold text-violet-700 bg-violet-50 rounded-md px-1.5 py-0.5 border border-violet-200/60">
+                                    <span className="inline-flex items-center rounded-md border border-brand-orange/25 bg-brand-bg-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-orange">
                                       {parsed.category}
                                     </span>
                                   )}
 
                                   {timeString && (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 rounded-md px-1.5 py-0.5 border border-amber-200/60">
+                                    <span className="inline-flex items-center gap-1 rounded-md border border-brand-star/40 bg-brand-star/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
                                       <Clock className="h-3 w-3" />
                                       <span>{timeString}</span>
                                     </span>
@@ -253,8 +253,8 @@ export default function DayByDayItinerary({
                                   )}
 
                                   {activity.location && (
-                                    <span className="inline-flex items-center gap-1 text-xs text-slate-500 truncate max-w-xs">
-                                      <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+                                    <span className="inline-flex max-w-xs items-center gap-1 truncate text-xs text-brand-muted">
+                                      <MapPin className="h-3 w-3 shrink-0 text-brand-light" />
                                       <span className="truncate">{activity.location}</span>
                                     </span>
                                   )}
@@ -263,7 +263,7 @@ export default function DayByDayItinerary({
                                 {/* Title */}
                                 <h4
                                   className={`font-bold text-sm leading-snug ${
-                                    isCompleted ? "line-through text-slate-500" : "text-slate-900"
+                                    isCompleted ? "text-brand-light line-through" : "text-brand-ink"
                                   }`}
                                 >
                                   {activity.title}
@@ -271,7 +271,7 @@ export default function DayByDayItinerary({
 
                                 {/* Notes */}
                                 {parsed.description && (
-                                  <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed whitespace-pre-line">
+                                  <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs leading-relaxed text-brand-muted">
                                     {parsed.description}
                                   </p>
                                 )}
@@ -285,7 +285,7 @@ export default function DayByDayItinerary({
                                   type="button"
                                   onClick={() => onEdit(activity)}
                                   title="Edit activity"
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                                  className="rounded-lg p-1.5 text-brand-light transition-colors hover:bg-brand-bg-soft hover:text-brand-orange"
                                 >
                                   <Edit3 className="h-3.5 w-3.5" />
                                 </button>
@@ -295,7 +295,7 @@ export default function DayByDayItinerary({
                                   type="button"
                                   onClick={() => onDelete(activity.id)}
                                   title="Delete activity"
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                  className="rounded-lg p-1.5 text-brand-light transition-colors hover:bg-red-50 hover:text-red-600"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>

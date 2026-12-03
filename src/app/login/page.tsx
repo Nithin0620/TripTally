@@ -75,32 +75,32 @@ export default function LoginPage() {
   return (
     <>
       <GoogleIdentityScript />
-      <div className="min-h-screen flex items-center justify-center px-4 py-24">
+      <div className="min-h-screen flex items-center justify-center px-4 py-28">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="w-full max-w-md rounded-3xl border border-slate-200/90 bg-white/95 p-8 shadow-2xl backdrop-blur-xl"
+          className="w-full max-w-md rounded-3xl border border-brand-ink/10 bg-white/95 p-8 shadow-warm-bar backdrop-blur-xl"
         >
           {/* Logo & Header */}
           <div className="text-center mb-8">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-500/25">
-              <Compass className="h-6 w-6" />
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-ink text-white shadow-neu-sm">
+              <Compass className="h-6 w-6 text-brand-orange" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <h1 className="font-serif-display text-3xl font-normal text-brand-ink tracking-tight">
               Welcome back
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            <p className="text-xs sm:text-sm text-brand-muted mt-1">
               Sign in to manage your itineraries and group expenses.
             </p>
           </div>
 
           {verificationEmail && (
-            <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs font-medium text-amber-900">
+            <div className="mb-6 rounded-xl border border-brand-orange/30 bg-brand-bg-soft p-4 text-xs font-medium text-brand-ink">
               Your email isn&apos;t verified yet.{" "}
               <Link
                 href={`/verify-email?email=${encodeURIComponent(verificationEmail)}`}
-                className="font-bold underline"
+                className="font-bold text-brand-orange underline"
               >
                 Open verification page
               </Link>{" "}
@@ -133,11 +133,11 @@ export default function LoginPage() {
             />
 
             <div className="flex items-center justify-between text-xs pt-1">
-              <label className="flex items-center gap-2 text-slate-600 cursor-pointer">
-                <input type="checkbox" className="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <label className="flex items-center gap-2 text-brand-muted cursor-pointer">
+                <input type="checkbox" className="rounded border-brand-ink/25 text-brand-orange focus:ring-brand-orange" />
                 <span>Remember me</span>
               </label>
-              <Link href="/forgot-password" className="font-semibold text-blue-600 hover:text-blue-700">
+              <Link href="/forgot-password" className="font-semibold text-brand-orange hover:text-brand-accent-hover">
                 Forgot password?
               </Link>
             </div>
@@ -163,9 +163,9 @@ export default function LoginPage() {
 
             <div className="relative my-6 text-center">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200" />
+                <div className="w-full border-t border-brand-ink/10" />
               </div>
-              <span className="relative bg-white px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="relative bg-white px-3 text-[11px] font-bold uppercase tracking-wider text-brand-light">
                 Or continue with
               </span>
             </div>
@@ -173,9 +173,9 @@ export default function LoginPage() {
             <div ref={googleButtonRef} className="flex justify-center min-h-[40px]" />
           </form>
 
-          <p className="mt-8 text-center text-xs text-slate-500 font-medium">
+          <p className="mt-8 text-center text-xs text-brand-muted font-medium">
             Don&apos;t have an account?{" "}
-            <Link href="/register" className="font-bold text-blue-600 hover:text-blue-700">
+            <Link href="/register" className="font-bold text-brand-orange hover:text-brand-accent-hover">
               Create an account
             </Link>
           </p>

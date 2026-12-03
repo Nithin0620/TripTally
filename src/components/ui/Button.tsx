@@ -18,15 +18,15 @@ interface ButtonProps {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-blue-600 text-white font-bold border border-blue-500 shadow-md shadow-blue-500/20 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/30 transition-all duration-200",
+    "bg-brand-ink text-white font-semibold border border-brand-ink shadow-neu-sm hover:bg-brand-ink/90 hover:shadow-neu transition-all duration-200",
   amber:
-    "bg-amber-500 text-slate-900 font-bold border border-amber-400 shadow-md shadow-amber-500/20 hover:bg-amber-400 hover:shadow-lg hover:shadow-amber-500/30 transition-all duration-200",
+    "bg-brand-orange text-white font-semibold border border-brand-orange shadow-glow-amber hover:bg-brand-accent-hover hover:border-brand-accent-hover transition-all duration-200",
   secondary:
-    "bg-white border border-slate-200 text-slate-800 font-semibold shadow-sm hover:bg-slate-50 hover:border-slate-300 transition-all duration-200",
+    "bg-white border border-brand-ink/12 text-brand-ink font-semibold shadow-neu-sm hover:bg-brand-bg-soft hover:border-brand-ink/25 transition-all duration-200",
   outline:
-    "border-2 border-slate-300 text-slate-800 bg-transparent hover:bg-slate-100/60 font-semibold transition-all duration-200",
+    "border-[1.4px] border-brand-ink text-brand-ink bg-transparent hover:bg-brand-ink hover:text-white font-semibold transition-all duration-200",
   ghost:
-    "text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium transition-all duration-200",
+    "text-brand-muted hover:text-brand-ink hover:bg-brand-ink/5 font-medium transition-all duration-200",
 };
 
 export default function Button({
@@ -38,7 +38,7 @@ export default function Button({
   type = "button",
   disabled = false,
 }: ButtonProps) {
-  const buttonClasses = `inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${variantStyles[variant]} ${className}`;
+  const buttonClasses = `inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-50 disabled:cursor-not-allowed ${variantStyles[variant]} ${className}`;
 
   if (href) {
     return (

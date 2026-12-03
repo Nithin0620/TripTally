@@ -244,7 +244,7 @@ export default function TripDetailsPage() {
 
   const currency = trip?.currency || DEFAULT_CURRENCY;
   const exportMenuItemClass =
-    "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-blue-700";
+    "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-brand-ink transition-colors hover:bg-brand-bg-soft hover:text-brand-orange";
 
   if (loading) {
     return (
@@ -317,16 +317,16 @@ export default function TripDetailsPage() {
       <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         
         {/* Navigation Breadcrumb */}
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-muted transition-colors hover:text-brand-ink"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to Expeditions</span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <RealtimePresence
               onlineMembers={onlineMembers}
               isConnected={isConnected}
@@ -335,15 +335,15 @@ export default function TripDetailsPage() {
             <Button
               variant="secondary"
               onClick={() => openAIAssistant()}
-              className="text-xs py-2 px-3 gap-1.5 border-violet-200 text-violet-700 hover:text-violet-800"
+              className="gap-1.5 px-3 py-2 text-xs"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5 text-brand-orange" />
               <span>Ask AI</span>
             </Button>
             <Button
               variant="secondary"
               onClick={() => setShowChat(true)}
-              className="text-xs py-2 px-3 gap-1.5"
+              className="gap-1.5 px-3 py-2 text-xs"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               <span>Chat</span>
@@ -352,7 +352,7 @@ export default function TripDetailsPage() {
               <Button
                 variant="secondary"
                 onClick={() => setShowInviteLink(true)}
-                className="text-xs py-2 px-3 gap-1.5"
+                className="gap-1.5 px-3 py-2 text-xs"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>Invite</span>
@@ -362,7 +362,7 @@ export default function TripDetailsPage() {
         </div>
 
         {/* Hero Banner Card */}
-        <div className="relative h-64 sm:h-72 w-full rounded-3xl overflow-hidden border border-slate-200/90 shadow-lg mb-8 bg-slate-900">
+        <div className="relative h-64 sm:h-72 w-full rounded-3xl overflow-hidden border border-brand-ink/10 shadow-warm-bar mb-8 bg-brand-ink">
           <img
             src={
               trip.cover_image ||
@@ -371,23 +371,23 @@ export default function TripDetailsPage() {
             alt={trip.title}
             className="h-full w-full object-cover opacity-85"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
 
           {/* Banner Details */}
           <div className="absolute bottom-6 left-6 right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-amber-300 mb-1.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-brand-star mb-1.5">
                 <Calendar className="h-3.5 w-3.5" />
                 <span>
                   {new Date(trip.start_date).toLocaleDateString(undefined, { month: "short", day: "numeric" })} →{" "}
                   {new Date(trip.end_date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight drop-shadow-sm">
+              <h1 className="font-serif-display text-2xl sm:text-4xl font-normal text-white tracking-tight drop-shadow-sm">
                 {trip.title}
               </h1>
               {trip.description && (
-                <p className="text-xs sm:text-sm text-slate-300 line-clamp-1 max-w-xl mt-1">
+                <p className="text-xs sm:text-sm text-white/80 line-clamp-1 max-w-xl mt-1">
                   {trip.description}
                 </p>
               )}
@@ -413,7 +413,7 @@ export default function TripDetailsPage() {
                       className="fixed inset-0 z-10 cursor-default"
                       onClick={() => setShowExportMenu(false)}
                     />
-                    <div className="absolute right-0 top-full z-20 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                    <div className="absolute right-0 top-full z-20 mt-2 w-60 rounded-2xl border border-brand-ink/10 bg-white p-1.5 shadow-warm-bar">
                       <button
                         type="button"
                         className={exportMenuItemClass}
@@ -424,7 +424,7 @@ export default function TripDetailsPage() {
                           }
                         }}
                       >
-                        <FileText className="h-3.5 w-3.5 text-blue-600" />
+                        <FileText className="h-3.5 w-3.5 text-brand-orange" />
                         <span>Print / Save as PDF</span>
                       </button>
                       <button
@@ -436,7 +436,7 @@ export default function TripDetailsPage() {
                           showToast("Calendar file downloaded", "success");
                         }}
                       >
-                        <Calendar className="h-3.5 w-3.5 text-blue-600" />
+                        <Calendar className="h-3.5 w-3.5 text-brand-orange" />
                         <span>Calendar (.ics)</span>
                       </button>
                       <button
@@ -448,7 +448,7 @@ export default function TripDetailsPage() {
                           showToast("Itinerary CSV downloaded", "success");
                         }}
                       >
-                        <FileDown className="h-3.5 w-3.5 text-blue-600" />
+                        <FileDown className="h-3.5 w-3.5 text-brand-orange" />
                         <span>Itinerary CSV</span>
                       </button>
                       <button
@@ -460,7 +460,7 @@ export default function TripDetailsPage() {
                           showToast("HTML report downloaded", "success");
                         }}
                       >
-                        <FileText className="h-3.5 w-3.5 text-slate-500" />
+                        <FileText className="h-3.5 w-3.5 text-brand-muted" />
                         <span>Full HTML report</span>
                       </button>
                     </div>
@@ -483,38 +483,38 @@ export default function TripDetailsPage() {
 
         {/* Metrics Row */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">Scheduled Stops</span>
-            <span className="text-2xl font-black text-slate-900 mt-1 block">{activities.length}</span>
+          <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-4 shadow-neu-sm backdrop-blur-sm">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-muted block">Scheduled Stops</span>
+            <span className="text-2xl font-bold text-brand-ink mt-1 block">{activities.length}</span>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">Total Spent</span>
-            <span className="text-2xl font-black text-slate-900 mt-1 block">
+          <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-4 shadow-neu-sm backdrop-blur-sm">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-muted block">Total Spent</span>
+            <span className="text-2xl font-bold text-brand-ink mt-1 block">
               {formatAmount(totalExpenses, currency)}
             </span>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">Pending Debts</span>
-            <span className="text-2xl font-black text-slate-900 mt-1 block">{settlements.length}</span>
+          <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-4 shadow-neu-sm backdrop-blur-sm">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-muted block">Pending Debts</span>
+            <span className="text-2xl font-bold text-brand-ink mt-1 block">{settlements.length}</span>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">Budget Usage</span>
+          <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-4 shadow-neu-sm backdrop-blur-sm">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-muted block">Budget Usage</span>
             <div className="mt-1">
-              <span className="text-sm font-black text-slate-900">
+              <span className="text-sm font-bold text-brand-ink">
                 {trip.budget_limit ? `${budgetUsed}%` : "No limit set"}
               </span>
               {trip.budget_limit && (
-                <div className="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden">
+                <div className="w-full bg-brand-bg-mid rounded-full h-1.5 mt-1.5 overflow-hidden">
                   <div
                     className={`h-full rounded-full ${
                       parseInt(budgetUsed || "0") > 100
-                        ? "bg-rose-500"
+                        ? "bg-brand-heart"
                         : parseInt(budgetUsed || "0") > 80
-                        ? "bg-amber-500"
-                        : "bg-blue-600"
+                        ? "bg-brand-star"
+                        : "bg-brand-orange"
                     }`}
                     style={{ width: `${Math.min(parseInt(budgetUsed || "0"), 100)}%` }}
                   />
@@ -525,7 +525,7 @@ export default function TripDetailsPage() {
         </div>
 
         {/* Tab Navigation Pill Bar */}
-        <div className="flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 mb-8 overflow-x-auto w-full sm:w-fit">
+        <div className="flex items-center gap-1.5 bg-white/70 p-1.5 rounded-2xl border border-brand-ink/10 backdrop-blur-sm mb-8 overflow-x-auto w-full sm:w-fit">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.key;
@@ -536,13 +536,13 @@ export default function TripDetailsPage() {
                   setActiveTab(tab.key);
                   if (tab.key === "settlement") loadSettlement();
                 }}
-                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition-all ${
+                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
                   isActive
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+                    ? "bg-brand-ink text-white shadow-neu-sm"
+                    : "text-brand-muted hover:text-brand-ink hover:bg-white/70"
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-blue-600" : "text-slate-400"}`} />
+                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-brand-orange" : "text-brand-light"}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -560,14 +560,14 @@ export default function TripDetailsPage() {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
-              <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-white p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-brand-orange/25 bg-gradient-to-r from-brand-bg-soft to-white p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-bg-mid text-brand-orange">
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-slate-900">Suggest improvements with AI</p>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="text-sm font-bold text-brand-ink">Suggest improvements with AI</p>
+                    <p className="mt-0.5 text-xs text-brand-muted">
                       Review this itinerary, spot gaps, and find ideas grounded in your trip.
                     </p>
                   </div>
@@ -579,22 +579,22 @@ export default function TripDetailsPage() {
                       `Review the itinerary for ${trip.title || trip.destination || "this trip"} and suggest concrete improvements`
                     )
                   }
-                  className="shrink-0 border-violet-200 text-xs py-2 px-3 gap-1.5 text-violet-700 hover:text-violet-800"
+                  className="shrink-0 gap-1.5 px-3 py-2 text-xs"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Sparkles className="h-3.5 w-3.5 text-brand-orange" />
                   <span>Suggest improvements</span>
                 </Button>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900">Timeline & Daily Schedule</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">Organize stops, activities, and timings.</p>
+                  <h2 className="font-serif-display text-2xl font-normal text-brand-ink">Timeline & Daily Schedule</h2>
+                  <p className="mt-0.5 text-xs text-brand-muted">Organize stops, activities, and timings.</p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {activities.length > 0 && (
-                    <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+                    <div className="flex items-center rounded-xl border border-brand-ink/10 bg-brand-bg-soft/70 p-1 text-xs font-semibold">
                       {(canEditTrip
                         ? (["timeline", "list", "reorder"] as ActivityView[])
                         : (["timeline", "list"] as ActivityView[])
@@ -602,10 +602,10 @@ export default function TripDetailsPage() {
                         <button
                           key={v}
                           onClick={() => setActivityView(v)}
-                          className={`px-3 py-1 rounded-lg capitalize transition ${
+                          className={`rounded-lg px-3 py-1 capitalize transition ${
                             activityView === v
-                              ? "bg-white text-slate-900 shadow-sm"
-                              : "text-slate-500 hover:text-slate-900"
+                              ? "bg-white text-brand-ink shadow-neu-sm"
+                              : "text-brand-muted hover:text-brand-ink"
                           }`}
                         >
                           {v}
@@ -687,8 +687,8 @@ export default function TripDetailsPage() {
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900">Group Expenses & Bills</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">Track who paid what and split amounts seamlessly.</p>
+                  <h2 className="font-serif-display text-2xl font-normal text-brand-ink">Group Expenses & Bills</h2>
+                  <p className="mt-0.5 text-xs text-brand-muted">Track who paid what and split amounts seamlessly.</p>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -714,14 +714,14 @@ export default function TripDetailsPage() {
               </div>
 
               {/* Sub-tab view toggle: List vs Visual Analytics */}
-              <div className="flex items-center gap-1.5 p-1 bg-slate-100/80 rounded-xl w-fit mb-5">
+              <div className="mb-5 flex w-fit max-w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-brand-ink/10 bg-brand-bg-soft/70 p-1">
                 <button
                   type="button"
                   onClick={() => setExpenseSubTab("list")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     expenseSubTab === "list"
-                      ? "bg-white text-blue-700 shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-white text-brand-ink shadow-neu-sm"
+                      : "text-brand-muted hover:text-brand-ink"
                   }`}
                 >
                   <ListFilter className="h-3.5 w-3.5" />
@@ -730,10 +730,10 @@ export default function TripDetailsPage() {
                 <button
                   type="button"
                   onClick={() => setExpenseSubTab("analytics")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     expenseSubTab === "analytics"
-                      ? "bg-white text-blue-700 shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-white text-brand-ink shadow-neu-sm"
+                      : "text-brand-muted hover:text-brand-ink"
                   }`}
                 >
                   <BarChart3 className="h-3.5 w-3.5" />
@@ -770,7 +770,7 @@ export default function TripDetailsPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-12 rounded-2xl border border-dashed border-slate-200 bg-white/50 text-slate-500">
+                    <div className="rounded-2xl border border-dashed border-brand-ink/15 bg-white/60 py-12 text-center text-brand-muted">
                       <p className="text-sm font-semibold">No expenses match your search query</p>
                     </div>
                   )}
@@ -790,12 +790,12 @@ export default function TripDetailsPage() {
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900">Debt Simplification Matrix</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <h2 className="font-serif-display text-2xl font-normal text-brand-ink">Debt Simplification Matrix</h2>
+                  <p className="mt-0.5 text-xs text-brand-muted">
                     Minimal transaction route computed to settle all shared expenses.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="primary"
                     onClick={() => handleOpenPaymentModal()}
@@ -827,27 +827,27 @@ export default function TripDetailsPage() {
                   {settlements.map((s, idx) => (
                     <div
                       key={idx}
-                      className="rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-sm flex items-center justify-between"
+                      className="flex flex-col gap-3 rounded-2xl border border-brand-ink/10 bg-white/95 p-5 shadow-neu-sm sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-xs">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-bg-mid text-base text-brand-orange">
                           💸
                         </div>
                         <div>
-                          <div className="text-xs font-semibold text-slate-500">
+                          <div className="text-xs font-semibold text-brand-muted">
                             {s.from_user?.name || "Member"} owes {s.to_user?.name || "Member"}
                           </div>
-                          <div className="text-lg font-black text-slate-900 mt-0.5">
+                          <div className="mt-0.5 text-lg font-bold text-brand-ink">
                             {formatAmount(s.amount, currency)}
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`px-2.5 py-1 text-[11px] font-bold rounded-full ${
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
                             s.status === "settled"
                               ? "bg-emerald-100 text-emerald-800"
-                              : "bg-amber-100 text-amber-800"
+                              : "bg-brand-star/20 text-amber-800"
                           }`}
                         >
                           {s.status === "settled" ? "Settled" : "Pending"}
@@ -867,15 +867,15 @@ export default function TripDetailsPage() {
 
               {/* Settled Payment History */}
               {settlementPayments.length > 0 && (
-                <div className="mt-8 pt-6 border-t border-slate-200">
-                  <div className="flex items-center justify-between mb-4">
+                <div className="mt-8 border-t border-brand-ink/10 pt-6">
+                  <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-slate-900">Payment History</h3>
-                      <p className="text-xs text-slate-500">
+                      <h3 className="font-serif-display text-xl font-normal text-brand-ink">Payment History</h3>
+                      <p className="text-xs text-brand-muted">
                         Record of settled debts between group members
                       </p>
                     </div>
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="w-fit rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
                       {settlementPayments.length} Settled {settlementPayments.length === 1 ? "Payment" : "Payments"}
                     </span>
                   </div>
@@ -884,20 +884,20 @@ export default function TripDetailsPage() {
                     {settlementPayments.map((p) => (
                       <div
                         key={p.id}
-                        className="flex items-center justify-between p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm"
+                        className="flex flex-col gap-3 rounded-xl border border-brand-ink/10 bg-white p-4 shadow-neu-sm sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="h-8 w-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                             <CheckCircle2 className="h-4 w-4" />
                           </div>
                           <div>
-                            <div className="text-xs font-bold text-slate-900">
+                            <div className="text-xs font-bold text-brand-ink">
                               {p.from_user?.name || "Member"} paid {p.to_user?.name || "Member"}
                             </div>
-                            <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-brand-muted">
                               <span>{new Date(p.created_at).toLocaleDateString()}</span>
                               <span>•</span>
-                              <span className="uppercase font-semibold text-blue-600">
+                              <span className="font-semibold uppercase text-brand-orange">
                                 {p.payment_method?.replace("_", " ")}
                               </span>
                               {p.notes && (
@@ -911,16 +911,16 @@ export default function TripDetailsPage() {
                         </div>
 
                         <div className="flex items-center gap-3">
-                          <span className="text-base font-extrabold text-emerald-700">
+                          <span className="text-base font-bold text-emerald-700">
                             {formatAmount(p.amount, p.currency || currency)}
                           </span>
                           <span
-                            className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                               p.status === "completed"
                                 ? "bg-emerald-50 text-emerald-700"
                                 : p.status === "cancelled"
                                 ? "bg-red-50 text-red-700"
-                                : "bg-amber-50 text-amber-700"
+                                : "bg-brand-star/20 text-amber-700"
                             }`}
                           >
                             {p.status || "completed"}
@@ -928,7 +928,7 @@ export default function TripDetailsPage() {
                           <button
                             onClick={() => handleDeletePayment(p.id)}
                             title="Remove payment record"
-                            className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                            className="rounded-lg p-1.5 text-brand-light transition-colors hover:bg-red-50 hover:text-red-500"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -951,11 +951,11 @@ export default function TripDetailsPage() {
               transition={{ duration: 0.2 }}
             >
               <div className="mb-6">
-                <h2 className="text-xl font-bold text-slate-900">Interactive Route Map</h2>
-                <p className="text-xs text-slate-500 mt-0.5">Visualized coordinates and waypoints for all scheduled activities.</p>
+                <h2 className="font-serif-display text-2xl font-normal text-brand-ink">Interactive Route Map</h2>
+                <p className="mt-0.5 text-xs text-brand-muted">Visualized coordinates and waypoints for all scheduled activities.</p>
               </div>
 
-              <div className="rounded-3xl border border-slate-200 overflow-hidden shadow-lg h-[550px] bg-slate-100">
+              <div className="h-[420px] overflow-hidden rounded-3xl border border-brand-ink/10 bg-brand-bg-mid shadow-warm-bar sm:h-[550px]">
                 <TripActivityMap activities={activities} />
               </div>
             </motion.div>
@@ -971,8 +971,8 @@ export default function TripDetailsPage() {
               transition={{ duration: 0.2 }}
             >
               <div className="mb-6">
-                <h2 className="text-xl font-bold text-slate-900">People & Trip Activity</h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h2 className="font-serif-display text-2xl font-normal text-brand-ink">People & Trip Activity</h2>
+                <p className="mt-0.5 text-xs text-brand-muted">
                   Manage who can access this trip and follow shared updates.
                 </p>
               </div>

@@ -141,37 +141,37 @@ export default function JoinTripPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-24">
+    <div className="min-h-screen flex items-center justify-center px-4 py-28">
       <div className="w-full max-w-lg">
         {loading || authLoading ? (
-          <div className="rounded-3xl border border-slate-200 bg-white p-8 space-y-4 text-center">
+          <div className="rounded-3xl border border-brand-ink/10 bg-white/95 p-8 space-y-4 text-center shadow-warm-bar">
             <Skeleton className="h-44 w-full rounded-2xl" />
             <Skeleton className="h-6 w-3/4 mx-auto" />
             <Skeleton className="h-4 w-1/2 mx-auto" />
           </div>
         ) : error ? (
-          <div className="rounded-3xl border border-slate-200 bg-white/95 p-8 text-center shadow-xl backdrop-blur-md">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+          <div className="rounded-3xl border border-brand-ink/10 bg-white/95 p-8 text-center shadow-warm-bar backdrop-blur-md">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-brand-heart">
               <XCircle className="h-6 w-6" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 mb-2">Invalid Invitation</h2>
-            <p className="text-xs text-slate-500 mb-6">{error}</p>
+            <h2 className="font-serif-display text-2xl font-normal text-brand-ink mb-2">Invalid Invitation</h2>
+            <p className="text-xs sm:text-sm text-brand-muted mb-6">{error}</p>
             <Button variant="secondary" href="/dashboard" className="text-xs py-2 px-4">
               Return to Dashboard
             </Button>
           </div>
         ) : actionDone === "accepted" ? (
-          <div className="rounded-3xl border border-emerald-200 bg-emerald-50/90 p-8 text-center shadow-xl backdrop-blur-md">
+          <div className="rounded-3xl border border-emerald-200 bg-emerald-50/90 p-8 text-center shadow-warm-bar backdrop-blur-md">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white">
               <CheckCircle2 className="h-6 w-6" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 mb-2">You're on the Expedition!</h2>
-            <p className="text-xs text-slate-600 mb-6">Opening your collaborative itinerary...</p>
+            <h2 className="font-serif-display text-2xl font-normal text-brand-ink mb-2">You&apos;re on the Trip!</h2>
+            <p className="text-xs sm:text-sm text-brand-muted mb-6">Opening your collaborative itinerary...</p>
           </div>
         ) : actionDone === "rejected" ? (
-          <div className="rounded-3xl border border-slate-200 bg-white/95 p-8 text-center shadow-xl backdrop-blur-md">
-            <h2 className="text-xl font-bold text-slate-900 mb-2">Invitation Declined</h2>
-            <p className="text-xs text-slate-500 mb-6">You have declined this expedition invitation.</p>
+          <div className="rounded-3xl border border-brand-ink/10 bg-white/95 p-8 text-center shadow-warm-bar backdrop-blur-md">
+            <h2 className="font-serif-display text-2xl font-normal text-brand-ink mb-2">Invitation Declined</h2>
+            <p className="text-xs sm:text-sm text-brand-muted mb-6">You have declined this trip invitation.</p>
             <Button variant="secondary" href="/dashboard" className="text-xs py-2 px-4">
               Return to Dashboard
             </Button>
@@ -180,10 +180,10 @@ export default function JoinTripPage() {
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-3xl border border-slate-200/90 bg-white/95 overflow-hidden shadow-2xl backdrop-blur-md"
+            className="rounded-3xl border border-brand-ink/10 bg-white/95 overflow-hidden shadow-warm-bar backdrop-blur-md"
           >
             {/* Trip Cover Image */}
-            <div className="relative h-44 bg-slate-900 overflow-hidden">
+            <div className="relative h-48 bg-brand-ink overflow-hidden">
               <img
                 src={
                   inviteDetails.trip.cover_image ||
@@ -192,24 +192,24 @@ export default function JoinTripPage() {
                 alt={inviteDetails.trip.title}
                 className="h-full w-full object-cover opacity-80"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
               <div className="absolute bottom-4 left-6 right-6 text-white">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block mb-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-brand-star block mb-1">
                   Trip Invitation
                 </span>
-                <h1 className="text-2xl font-black">{inviteDetails.trip.title}</h1>
+                <h1 className="font-serif-display text-2xl sm:text-3xl font-normal">{inviteDetails.trip.title}</h1>
               </div>
             </div>
 
             {/* Invite Details Body */}
             <div className="p-6 sm:p-8 space-y-6">
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
                 {inviteDetails.trip.description || "You have been invited to join this collaborative travel itinerary."}
               </p>
 
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 border border-slate-100 p-3.5 rounded-2xl text-xs font-medium text-slate-700">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-brand-bg-soft border border-brand-ink/8 p-3.5 rounded-2xl text-xs font-medium text-brand-ink">
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-blue-600 shrink-0" />
+                  <Calendar className="h-4 w-4 text-brand-orange shrink-0" />
                   <span>
                     {new Date(inviteDetails.trip.start_date).toLocaleDateString()} →{" "}
                     {new Date(inviteDetails.trip.end_date).toLocaleDateString()}
