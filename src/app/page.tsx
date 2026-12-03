@@ -1,26 +1,19 @@
 "use client";
 
-import HeroSection from "@/components/HeroSection";
-import FeatureSection from "@/components/FeatureSection";
-import PackageGeneratorSection from "@/components/PackageGeneratorSection";
-import DiscoverSection from "@/components/DiscoverSection";
-import TestimonialsSection from "@/components/TestimonialsSection";
-import FlowFieldBackground from "@/components/FlowFieldBackground";
+import CinematicHero from "@/components/landing/CinematicHero";
+import FeaturedPlacesSection from "@/components/landing/FeaturedPlacesSection";
+import PricingSection from "@/components/landing/PricingSection";
+import FAQSection from "@/components/landing/FAQSection";
+import CTASection from "@/components/landing/CTASection";
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen">
-      {/* Animated Canvas 2D Flowfield Background */}
-      <FlowFieldBackground />
-
-      {/* Foreground Content Stack */}
-      <div className="relative z-10">
-        <HeroSection />
-        <FeatureSection />
-        <PackageGeneratorSection />
-        <DiscoverSection />
-        <TestimonialsSection />
-      </div>
-    </main>
+    <div className="relative min-h-screen w-full overflow-x-hidden">
+      <CinematicHero />
+      <FeaturedPlacesSection />
+      <PricingSection />
+      <FAQSection />
+      <CTASection />
+    </div>
   );
 }

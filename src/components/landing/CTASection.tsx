@@ -1,80 +1,56 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
-import Button from "@/components/ui/Button";
-import GlassCard from "@/components/ui/GlassCard";
-import { fadeInUp } from "@/lib/animations";
+import Link from "next/link";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 export default function CTASection() {
-  const [scrollY, setScrollY] = useState(0);
-
-  useEffect(() => {
-    const onScroll = () => setScrollY(window.scrollY);
-    onScroll();
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   return (
-    <>
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#6A446C] to-[#141a36] px-4 py-20 sm:px-6 lg:px-10">
-        <div className="mx-auto max-w-5xl text-center">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={fadeInUp}
-            className="mx-auto mb-10 flex h-48 w-48 items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-sm"
+    <section className="py-16 pb-24 px-[clamp(20px,9.5vw,170px)]">
+      <div className="relative overflow-hidden rounded-3xl border border-brand-ink/10 bg-gradient-to-br from-[#1d1a1c] via-[#342a2e] to-[#54404a] px-6 py-14 sm:px-12 sm:py-16 text-center text-white shadow-warm-bar">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-brand-orange/25 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#f7d9c6]/15 blur-3xl"
+        />
+
+        <div className="relative mx-auto max-w-2xl">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-medium text-white/90">
+            <Sparkles className="h-3.5 w-3.5 text-brand-star" />
+            Ready for your next escape
+          </span>
+
+          <h2
+            className="mt-4 font-serif-display font-normal text-white"
+            style={{ fontSize: "clamp(28px, 3vw, 44px)", lineHeight: 1.12 }}
           >
-            <motion.div
-              animate={{ opacity: [0.5, 1, 0.5] }}
-              transition={{ duration: 2.4, ease: "easeOut", repeat: Infinity }}
-              className="h-20 w-20 rounded-full bg-[#F5E1A6]/70 blur-sm"
-            />
-            <span className="absolute mt-28 text-xs uppercase tracking-[0.18em] text-white/80">
-              Campfire Placeholder
-            </span>
-          </motion.div>
+            Travel Smarter. Split Fairly. Remember Everything.
+          </h2>
 
-          <GlassCard className="mx-auto max-w-2xl bg-white/10 p-8 text-center">
-            <h3 className="mb-5 font-serif text-3xl text-white sm:text-4xl">
-              Travel Smarter. Travel Together.
-            </h3>
-            <Button href="/dashboard" className="px-8 py-3 text-sm sm:text-base">
-              Create Your First Trip
-            </Button>
-          </GlassCard>
+          <p className="mt-4 text-sm sm:text-base text-white/80 leading-relaxed">
+            Create your shared trip workspace in seconds, invite your crew, and let TripTally keep your itinerary and expenses in sync.
+          </p>
+
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <Link
+              href="/ai-planner"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-brand-orange px-7 py-3.5 text-sm font-semibold text-white shadow-glow-amber transition-colors hover:bg-brand-accent-hover"
+            >
+              <span>Launch AI Planner</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+
+            <Link
+              href="/dashboard"
+              className="w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-brand-ink"
+            >
+              Open Dashboard
+            </Link>
+          </div>
         </div>
-      </section>
-
-      <section className="relative isolate overflow-hidden bg-[#111735] px-4 py-20 sm:px-6 lg:px-10">
-        <motion.div
-          animate={{ y: -scrollY * 0.04 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="absolute inset-x-0 bottom-0 h-full"
-        >
-          <div className="absolute -bottom-28 left-[-8%] h-[40vh] w-[68%] rounded-[50%] bg-[#1a2452]/90" />
-          <div className="absolute -bottom-32 right-[-8%] h-[42vh] w-[72%] rounded-[50%] bg-[#141c45]/85" />
-          <div className="absolute -bottom-24 left-[14%] h-[34vh] w-[64%] rounded-[50%] bg-[#0f1430]" />
-        </motion.div>
-
-        <div className="relative mx-auto flex max-w-4xl flex-col items-center text-center">
-          <motion.h2
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={fadeInUp}
-            className="mb-8 font-serif text-4xl text-white sm:text-5xl"
-          >
-            Your Next Journey Starts Here
-          </motion.h2>
-
-          <Button href="/dashboard" className="px-8 py-3.5 text-sm sm:text-base">
-            Explore TripTally
-          </Button>
-        </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
