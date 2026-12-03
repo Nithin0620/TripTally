@@ -328,24 +328,147 @@ This plan converts the feature-gap audit into 10 executable phases.
 
 ## Phase 8 — UI Enhancement / Reorganising
 
-**Goal:** Visual polish and structure without backend logic.
+**Goal:** Visual polish, responsive layout, and component structure across every screen without changing backend logic, following the **Sunset Peach & Mauve** design system in `docs/DESIGN_SYSTEM.md`.
+
+**Sub-phase order:** 8.1 → 8.2 → 8.3 → 8.4 → 8.5 → 8.6 → 8.7 → 8.8. Do not start a later sub-phase before the previous one is verified.
+
+---
+
+### 8.1 — Design Tokens, Shared UI Primitives & Component Reorganisation
+
+**Goal:** Establish the `docs/DESIGN_SYSTEM.md` theme tokens, fonts, and consistent UI building blocks before polishing individual screens.
 
 **Tasks**
-- Render FAQ and CTA sections; add pricing; activate inert CTAs.
-  - `src/components/landing/FAQSection.tsx:6-29`
-  - `src/components/landing/CTASection.tsx:9-80`
-  - `src/components/DiscoverSection.tsx:134-136`
-  - `src/components/PackageGeneratorSection.tsx:84-86`
-- Add SEO/OG tags, sitemap, robots.
-  - `src/app/layout.tsx:8-11`
-- Polish dashboard empty/loading/filter/stats states after Phase 1 data fixes.
-  - `src/app/dashboard/page.tsx:141-227,229-318`
-- Polish trip page layout, modals, drawer, and responsive breakpoints.
-- Reorganise components: shared `EmptyState`, `LoadingState`, `ErrorState`, consistent modal shell, landing folder cleanup.
-- Add profile/settings entry points in navbar after Phase 4.
+- Configure `Urbanist` (300–800) and `Gilda Display` via `next/font/google` in `src/app/layout.tsx`, and set the `#f7d9c6 → #fbe7da → #fdf0e7` background, ink tokens (`#1d1a1c`, `#5c5156`, `#8a7f83`), accents (`#f39419`, `#f7c325`, `#ff4d5e`), and `--ease` / `--out` curves in `src/app/globals.css`.
+- Add the optional desktop custom dot cursor (`@media (pointer: fine)` + `?rec` support) in a lightweight client component.
+- Standardize shared feedback states in `src/components/ui/`:
+  - Enhance `EmptyState.tsx`, unify `LoadingSpinner.tsx` / `Skeleton.tsx` into consistent loading patterns, and add a shared `ErrorState.tsx`.
+- Create a reusable `Modal` shell in `src/components/ui/` (consistent backdrop, header, close button, Escape/focus handling, mobile-friendly sizing) so feature modals stop duplicating overlay markup.
+- Audit `src/components/ui/` (`Button.tsx`, `GlassCard.tsx`, `NeuCard.tsx`, `NeuInput.tsx`, `NeuToggle.tsx`, `Toast.tsx`) for consistent peach/white surfaces, shadows, and focus rings.
+- Remove stale backup files (e.g., `src/app/dashboard/page_old_backup.tsx`) and map out duplicate landing components between `src/components/` and `src/components/landing/`.
 
 **Done when**
-- Landing converts, dashboard is clear, trip page is readable on desktop/mobile, and component structure is consistent.
+- `docs/DESIGN_SYSTEM.md` tokens, fonts, shared `EmptyState`, loading states, `ErrorState`, and `Modal` shell are ready for reuse.
+- No dead backup files remain and UI token usage is consistent.
+
+---
+
+### 8.2 — Global Navigation, Profile Entry Points & SEO / Metadata
+
+**Goal:** Polish app-wide chrome, navigation, and search/social metadata.
+
+**Tasks**
+- Polish `src/components/Navbar.tsx` (`74px` tall) and `src/components/MobileMenu.tsx`:
+  - Transparent over the hero (`white` at 92% + hairline) transitioning over `0.5s` to frosted peach (`rgba(247,217,198,.86)` + `backdrop-blur(14px)`) past `30vh` or on inner pages.
+  - TripTally brand wordmark, `1.5px` left-in/right-out underline hover links (`Explore`, `AI Planner`, `Templates`, `Dashboard`), globe/currency icon, and user pill linking to `src/app/profile/page.tsx`.
+- Polish `src/components/FooterSection.tsx` and `src/app/not-found.tsx` in the warm peach/ink palette.
+- Add SEO, OpenGraph, and Twitter metadata in `src/app/layout.tsx`, plus `src/app/sitemap.ts` and `src/app/robots.ts`.
+
+**Done when**
+- Desktop and mobile navigation have clear active states, transparent-to-frosted scroll transition, and working profile/settings links.
+- Metadata, `sitemap.ts`, and `robots.ts` build cleanly.
+
+---
+
+### 8.3 — Cinematic Landing Page & Conversion Flow (`src/app/page.tsx`)
+
+**Goal:** Rebuild the landing page in the `docs/DESIGN_SYSTEM.md` cinematic style with TripTally copy/routes and the hybrid HD asset set.
+
+**Tasks**
+- Consolidate landing components (`src/components/landing/` vs root section components `HeroSection.tsx`, `FeatureSection.tsx`, `PackageGeneratorSection.tsx`, `DiscoverSection.tsx`, `TestimonialsSection.tsx`) and remove unused duplicates.
+- Build the full-bleed 3-slide hero (`100vh`, `min-height: 680px`):
+  - Gradient-clipped `Urbanist 700` uppercase titles rising from masks, mauve top tint, and bottom `#f7d9c6` fade.
+  - Volumetric drifting clouds (`mix-blend-mode: screen` + edge masks) and scroll choreography.
+  - `requestAnimationFrame` soft misty right-to-left wipe (`1.25s`, `easeInOutCubic`, `34vw` mist band) + slow Ken Burns & pointer parallax.
+  - Right rail (`x = 85.5%`) with 3 circular thumbnails on concentric rings, connector bar, and clip-path caption reveal.
+  - Floating white search bar (`90px` tall, `radius: 26px`) with working Destination, Date-range calendar popover, and Travelers stepper popover routing to `/explore` or `/ai-planner`.
+- Render the featured stays/destinations grid (`aspect 203:268`, frosted price/metric pills, heart toggle, staggered scroll-in) using the hybrid HD imagery (`docs/DESIGN_SYSTEM.md` §8) + TripTally data, plus `FAQSection.tsx`, `CTASection.tsx`, and a Pricing / Plan comparison section.
+- Activate all inert CTAs across landing sections and verify mobile/tablet/desktop responsiveness (`≤ 1000px`, `≤ 640px`).
+
+**Done when**
+- Hero wipe, clouds, rail, search bar popovers, featured grid, FAQ, Pricing, and CTA sections work seamlessly and the landing folder is clean.
+
+---
+
+### 8.4 — Auth, Account & Profile Screens Polish
+
+**Goal:** Unify visual layout, form states, and responsiveness across all authentication and account pages.
+
+**Tasks**
+- Polish form layout, inline validation feedback, loading/error states, and mobile responsiveness across:
+  - `src/app/login/page.tsx` and `src/app/register/page.tsx`
+  - `src/app/forgot-password/page.tsx`, `src/app/reset-password/page.tsx`, and `src/app/verify-email/page.tsx`
+  - `src/app/profile/page.tsx` (avatar, profile details, password change, data export/account actions)
+  - `src/app/join/[tripId]/page.tsx` (invite acceptance card and states)
+
+**Done when**
+- All auth, recovery, verification, invite-join, and profile screens share a consistent visual language and responsive layout.
+
+---
+
+### 8.5 — Dashboard Screen Polish (`src/app/dashboard/page.tsx`)
+
+**Goal:** Make the trips dashboard clear, scannable, and responsive across all states.
+
+**Tasks**
+- Polish trip cards, summary stats strip, search/filter/sort controls, and responsive grid breakpoints in `src/app/dashboard/page.tsx`.
+- Replace ad-hoc loading, empty, and error blocks with the shared primitives from 8.1.
+- Polish the Create Trip flow and quick-action entry points (AI Planner, Templates, Explore).
+
+**Done when**
+- Dashboard empty, loading, error, filtered, and populated states are visually consistent on desktop and mobile.
+
+---
+
+### 8.6 — Trip Detail, Itinerary & Collaboration Workspace (`src/app/trips/[tripId]/page.tsx`)
+
+**Goal:** Reorganise the trip workspace for readability, smooth modal/drawer interactions, and mobile usability.
+
+**Tasks**
+- Reorganise `src/app/trips/[tripId]/page.tsx` header, tab/section layout, and responsive breakpoints (desktop vs mobile).
+- Migrate trip modals to the shared `Modal` shell from 8.1 and standardize drawer layouts:
+  - `src/components/trips/EditTripModal.tsx`
+  - `src/components/trips/AddActivityModal.tsx` and `src/components/trips/EditActivityModal.tsx`
+  - `src/components/trips/InviteLinkModal.tsx`
+  - `src/components/trips/TripChatDrawer.tsx` and `src/components/trips/TripAIAssistantDrawer.tsx`
+- Polish `DayByDayItinerary.tsx`, `ActivityReorderList.tsx`, `TripActivityMap.tsx`, `MembersPanel.tsx`, `RealtimePresence.tsx`, and `TripActivityFeed.tsx`.
+
+**Done when**
+- Trip workspace, itinerary, map, collaboration panels, and all trip modals/drawers are readable and ergonomic on desktop and mobile.
+
+---
+
+### 8.7 — Expenses, Settlements & Analytics Screens (`src/app/expenses/[tripId]/page.tsx`)
+
+**Goal:** Polish all finance views, cards, charts, and modals for clarity on every screen size.
+
+**Tasks**
+- Polish `src/app/expenses/[tripId]/page.tsx` layout, summary header, and responsive breakpoints.
+- Migrate expense modals to the shared `Modal` shell from 8.1:
+  - `src/components/expenses/AddExpenseModal.tsx`
+  - `src/components/expenses/EditExpenseModal.tsx`
+  - `src/components/expenses/RecordPaymentModal.tsx`
+- Polish `ExpenseCard.tsx`, `ExpenseSearchFilter.tsx`, `BalanceSummary.tsx`, `ExpenseAnalytics.tsx`, `ReceiptUpload.tsx`, and `InviteSection.tsx` (overflow handling, currency alignment, mobile spacing).
+
+**Done when**
+- Expense lists, settlement balances, charts, receipt upload, and modals render cleanly without horizontal overflow on mobile or desktop.
+
+---
+
+### 8.8 — Explore, Place Detail, Map, Templates & AI Planner Polish + Phase 8 Verification
+
+**Goal:** Finish visual polish across discovery/planning screens and run final Phase 8 build verification.
+
+**Tasks**
+- Polish discovery, map, and template screens using shared empty/loading/error states and responsive grids:
+  - `src/app/explore/page.tsx`, `src/app/explore/[placename]/page.tsx`, `src/app/place/[placename]/page.tsx`, and `src/components/explore/*` (`PlaceHero.tsx`, `PlaceCard.tsx`, `SearchPlaces.tsx`, `AttractionsSection.tsx`, `CategorySection.tsx`, `ContentSection.tsx`, `HotelCard.tsx`, `RestaurantCard.tsx`, `TravelInfoSection.tsx`, `AddToTripModal.tsx`)
+  - `src/app/map/page.tsx` and `src/components/MapBoxMap.tsx`
+  - `src/app/templates/page.tsx`, `src/components/templates/TemplateCard.tsx`, and `src/components/templates/CreateTemplateModal.tsx`
+- Visual & responsive polish of `src/app/ai-planner/page.tsx` (wizard steps, result cards, mobile layout) without altering Phase 7 AI logic.
+- Phase 8 verification: check desktop/tablet/mobile layouts, run `npx tsc --noEmit --pretty false` and `npm run build`.
+
+**Done when**
+- Every screen in the app uses consistent UI primitives, has no broken/inert UI, passes TypeScript and Next.js production build checks, and is responsive across desktop and mobile.
 
 ---
 
