@@ -26,6 +26,7 @@ import ActivityReorderList from "@/components/trips/ActivityReorderList";
 import MembersPanel from "@/components/trips/MembersPanel";
 import TripActivityFeed from "@/components/trips/TripActivityFeed";
 import RealtimePresence from "@/components/trips/RealtimePresence";
+import ReviewsSection from "@/components/ratings/ReviewsSection";
 import { useRealtimeTrip } from "@/hooks/useRealtimeTrip";
 import {
   tripsApi,
@@ -992,6 +993,14 @@ export default function TripDetailsPage() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        <section className="mt-12">
+          <ReviewsSection
+            targetType="trip"
+            targetId={trip.id}
+            title="Trip Reviews & Feedback"
+          />
+        </section>
       </div>
 
       {/* Modals */}

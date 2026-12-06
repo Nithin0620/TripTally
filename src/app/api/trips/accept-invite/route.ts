@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (trip?.created_by && trip.created_by !== payload.userId) {
-      const memberName = payload.name || payload.email || 'A new member';
+      const memberName = payload.email || 'A new member';
       const { error: notificationError } = await createNotification(trip.created_by, {
         type: 'member_joined',
         title: 'New trip member',

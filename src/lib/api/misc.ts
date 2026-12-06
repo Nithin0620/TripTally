@@ -3,13 +3,26 @@
 // ============================================
 
 import { apiClient, ApiResponse } from './client';
-import { Template, Settlement, SettlementPayment, Receipt, User } from '@/types';
+import {
+  Template,
+  TemplateItineraryItem,
+  Settlement,
+  SettlementPayment,
+  Receipt,
+  User,
+  Rating,
+  RatingSummary,
+  RatingTargetType,
+} from '@/types';
 
 export interface CreateTemplateData {
   title: string;
   location?: string;
   days?: number;
   budget_range?: string;
+  description?: string;
+  cover_image?: string;
+  itinerary?: TemplateItineraryItem[];
   is_public: boolean;
 }
 
@@ -26,6 +39,45 @@ export const templatesApi = {
    */
   async createTemplate(data: CreateTemplateData): Promise<ApiResponse<{ template: Template }>> {
     return apiClient.post<{ template: Template }>('/api/templates', data);
+  },
+
+  async useTemplate(
+    templateId: string,
+    startDate: string
+  ): Promise<ApiResponse<{ trip: { id: string; title: string }; activityError?: string | null }>> {
+    return apiClient.post<{ trip: { id: string; title: string }; activityError?: string | null }>(
+      `/api/templates/${templateId}/use`,
+      { start_date: startDate }
+    );
+  },
+};
+
+export interface RatingsResponse {
+  ratings: Rating[];
+  summary: RatingSummary;
+}
+
+export const ratingsApi = {
+  async getRatings(
+    targetType: RatingTargetType,
+    targetId: string
+  ): Promise<ApiResponse<RatingsResponse>> {
+    return apiClient.get<RatingsResponse>(
+      `/api/ratings?targetType=${encodeURIComponent(targetType)}&targetId=${encodeURIComponent(targetId)}`
+    );
+  },
+
+  async submitRating(data: {
+    target_type: RatingTargetType;
+    target_id: string;
+    rating: number;
+    review?: string;
+  }): Promise<ApiResponse<{ rating: Rating }>> {
+    return apiClient.post<{ rating: Rating }>('/api/ratings', data);
+  },
+
+  async deleteRating(ratingId: string): Promise<ApiResponse<{ success: boolean }>> {
+    return apiClient.delete<{ success: boolean }>(`/api/ratings/${ratingId}`);
   },
 };
 

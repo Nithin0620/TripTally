@@ -6,6 +6,7 @@ import HotelCard from '@/components/explore/HotelCard';
 import PlaceHero from '@/components/explore/PlaceHero';
 import RelatedDestinations from '@/components/explore/RelatedDestinations';
 import RestaurantCard from '@/components/explore/RestaurantCard';
+import ReviewsSection from '@/components/ratings/ReviewsSection';
 import TravelInfoSection from '@/components/explore/TravelInfoSection';
 import Button from '@/components/ui/Button';
 import ErrorState from '@/components/ui/ErrorState';
@@ -177,6 +178,14 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
           sustainabilityScore={place.sustainability_score}
           seasonScore={seasonScore}
         />
+
+        <section className="py-16 md:py-20">
+          <ReviewsSection
+            targetType="place"
+            targetId={place.id}
+            title={`Traveler Reviews for ${place.name}`}
+          />
+        </section>
 
         <section className="border-t border-brand-ink/10 py-16 md:py-24">
           <div className="mb-10 animate-fadeIn">

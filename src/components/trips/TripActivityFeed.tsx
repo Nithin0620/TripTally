@@ -18,6 +18,9 @@ const NOTIFICATION_ICONS: Record<Notification["type"], string> = {
   settlement_updated: "🤝",
   member_joined: "👋",
   payment_reminder: "💸",
+  trip_updated: "🗺️",
+  chat_mention: "💬",
+  rating_received: "⭐",
   system: "🔔",
 };
 

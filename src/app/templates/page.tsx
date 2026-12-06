@@ -5,10 +5,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, Plus, Sparkles } from 'lucide-react';
 import CreateTemplateModal from '@/components/templates/CreateTemplateModal';
 import TemplateCard from '@/components/templates/TemplateCard';
+import UseTemplateModal from '@/components/templates/UseTemplateModal';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
+import Modal from '@/components/ui/Modal';
+import ReviewsSection from '@/components/ratings/ReviewsSection';
 import Toast from '@/components/ui/Toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
@@ -20,6 +23,8 @@ export default function TemplatesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [useTemplate, setUseTemplate] = useState<Template | null>(null);
+  const [reviewTemplate, setReviewTemplate] = useState<Template | null>(null);
   const { user } = useAuth();
   const { toasts, showToast, removeToast } = useToast();
 
@@ -113,7 +118,11 @@ export default function TemplatesPage() {
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <TemplateCard template={template} />
+                  <TemplateCard
+                    template={template}
+                    onUse={setUseTemplate}
+                    onReviews={setReviewTemplate}
+                  />
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -126,6 +135,30 @@ export default function TemplatesPage() {
         onClose={() => setShowCreateModal(false)}
         onTemplateCreated={handleTemplateCreated}
       />
+
+      <UseTemplateModal
+        template={useTemplate}
+        isOpen={Boolean(useTemplate)}
+        onClose={() => setUseTemplate(null)}
+        onCreated={() => showToast('Trip created from blueprint', 'success')}
+      />
+
+      <Modal
+        isOpen={Boolean(reviewTemplate)}
+        onClose={() => setReviewTemplate(null)}
+        title={reviewTemplate?.title || 'Blueprint reviews'}
+        subtitle="Ratings from travelers who used this blueprint."
+        size="lg"
+      >
+        {reviewTemplate && (
+          <ReviewsSection
+            targetType="template"
+            targetId={reviewTemplate.id}
+            title="Blueprint feedback"
+            className="border-0 bg-transparent p-0 shadow-none"
+          />
+        )}
+      </Modal>
 
       <Toast toasts={toasts} onRemove={removeToast} />
     </>

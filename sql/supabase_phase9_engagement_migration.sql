@@ -158,7 +158,7 @@ WHERE NOT EXISTS (
 -- The places content itself is owned by supabase_places_migration.sql.
 -- This keeps sample reviews idempotent and tied to existing seeded rows.
 INSERT INTO ratings (target_type, target_id, user_id, rating, review)
-SELECT 'place', p.id, u.id, 5, 'A beautifully balanced destination with plenty to do and eat.'
+SELECT 'place', p.id::text, u.id, 5, 'A beautifully balanced destination with plenty to do and eat.'
 FROM places p
 JOIN LATERAL (
   SELECT id FROM users ORDER BY created_at ASC LIMIT 1
@@ -166,5 +166,5 @@ JOIN LATERAL (
 WHERE p.name = 'Goa'
   AND NOT EXISTS (
     SELECT 1 FROM ratings r
-    WHERE r.target_type = 'place' AND r.target_id = p.id AND r.user_id = u.id
+    WHERE r.target_type = 'place' AND r.target_id = p.id::text AND r.user_id = u.id
   );

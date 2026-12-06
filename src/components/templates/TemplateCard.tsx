@@ -1,14 +1,16 @@
 'use client';
 
-import { ArrowRight, CalendarDays, Globe2, Lock, MapPin, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarDays, Globe2, Lock, MapPin, Star, Wallet } from 'lucide-react';
 import { Template } from '@/types';
 import Button from '@/components/ui/Button';
 
 interface TemplateCardProps {
   template: Template;
+  onUse?: (template: Template) => void;
+  onReviews?: (template: Template) => void;
 }
 
-export default function TemplateCard({ template }: TemplateCardProps) {
+export default function TemplateCard({ template, onUse, onReviews }: TemplateCardProps) {
   return (
     <article className="group flex h-full flex-col justify-between rounded-2xl border border-brand-ink/10 bg-white/95 p-5 shadow-neu-sm transition-all hover:-translate-y-0.5 hover:border-brand-ink/20 hover:shadow-card-hover">
       <div>
@@ -56,22 +58,42 @@ export default function TemplateCard({ template }: TemplateCardProps) {
               <span className="font-semibold text-brand-emerald">{template.budget_range}</span>
             </div>
           )}
+          <div className="flex items-center gap-2">
+            <Star className="h-3.5 w-3.5 shrink-0 fill-brand-star text-brand-star" />
+            <span>
+              {template.rating_count
+                ? `${Number(template.rating_average || 0).toFixed(1)} · ${template.rating_count} ${
+                    template.rating_count === 1 ? 'review' : 'reviews'
+                  }`
+                : 'No reviews yet'}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-brand-ink/8 pt-4">
-        <span className="text-[11px] font-medium text-brand-light">
-          {new Date(template.created_at).toLocaleDateString(undefined, {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-          })}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-ink/8 pt-4">
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-medium text-brand-light">
+            {new Date(template.created_at).toLocaleDateString(undefined, {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
+          </span>
+          {onReviews && (
+            <button
+              type="button"
+              onClick={() => onReviews(template)}
+              className="text-left text-[11px] font-semibold text-brand-muted transition-colors hover:text-brand-orange"
+            >
+              Read & write reviews
+            </button>
+          )}
+        </div>
         <Button
           variant="secondary"
-          href={`/ai-planner?destination=${encodeURIComponent(
-            template.location || template.title
-          )}`}
+          onClick={() => (onUse ? onUse(template) : undefined)}
+          href={onUse ? undefined : `/ai-planner?destination=${encodeURIComponent(template.location || template.title)}`}
           className="gap-1 px-3 py-1.5 text-xs"
         >
           <span>Use Blueprint</span>

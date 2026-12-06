@@ -137,6 +137,8 @@ export interface Template {
   cover_image?: string;
   itinerary?: TemplateItineraryItem[];
   use_count?: number;
+  rating_average?: number;
+  rating_count?: number;
   is_public: boolean;
   created_by?: string;
   created_at: string;
