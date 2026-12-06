@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import { Expense } from "@/types";
 import { convertAmount, formatAmount } from "@/utils/currency";
+import EmptyState from "@/components/ui/EmptyState";
 import {
   PieChart as PieIcon,
   BarChart3,
@@ -31,20 +32,25 @@ interface ExpenseAnalyticsProps {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  food: "#F59E0B",
-  accommodation: "#3B82F6",
-  transport: "#8B5CF6",
-  activities: "#EC4899",
+  food: "#f39419",
+  accommodation: "#1d1a1c",
+  transport: "#e0a545",
+  activities: "#ff4d5e",
   shopping: "#10B981",
-  general: "#64748B",
+  general: "#8a7f83",
   flights: "#06B6D4",
-  other: "#94A3B8",
+  other: "#c9b6ab",
 };
 
-const DEFAULT_COLOR = "#3B82F6";
+const DEFAULT_COLOR = "#f39419";
+const AXIS_TICK = { fontSize: 11, fill: "#8a7f83" };
 
 function amountInCurrency(expense: Expense, currency: string) {
   return convertAmount(expense.amount, expense.currency, expense.exchange_rate, currency);
+}
+
+function truncateLabel(value: string, max = 12) {
+  return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 
 export default function ExpenseAnalytics({
@@ -117,92 +123,91 @@ export default function ExpenseAnalytics({
 
   if (expenses.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white/90 p-8 text-center text-slate-500">
-        <PieIcon className="h-8 w-8 mx-auto text-slate-400 mb-2" />
-        <p className="text-sm font-semibold">No expenses recorded yet</p>
-        <p className="text-xs text-slate-400 mt-0.5">
-          Analytics and spending charts will appear once you add your first expense.
-        </p>
-      </div>
+      <EmptyState
+        icon={<PieIcon className="h-6 w-6 text-brand-orange" />}
+        title="No expenses recorded yet"
+        description="Analytics and spending charts will appear once you add your first expense."
+      />
     );
   }
 
+  const statCard =
+    "min-w-0 rounded-2xl border border-brand-ink/10 bg-white/90 p-4 shadow-neu-sm";
+
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-1">
-            <DollarSign className="h-4 w-4 text-blue-600" />
-            <span>Total Spent</span>
+      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+        <div className={statCard}>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-brand-muted">
+            <DollarSign className="h-4 w-4 shrink-0 text-brand-orange" />
+            <span className="truncate">Total Spent</span>
           </div>
-          <div className="text-xl font-extrabold text-slate-900">
+          <div className="break-words text-lg font-bold tabular-nums text-brand-ink sm:text-xl">
             {formatAmount(totalSpent, currency)}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-1">
-            <Wallet className="h-4 w-4 text-emerald-600" />
-            <span>Budget Limit</span>
+        <div className={statCard}>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-brand-muted">
+            <Wallet className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span className="truncate">Budget Limit</span>
           </div>
-          <div className="text-xl font-extrabold text-slate-900">
+          <div className="break-words text-lg font-bold tabular-nums text-brand-ink sm:text-xl">
             {budgetLimit ? formatAmount(budgetLimit, currency) : "Not Set"}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-1">
-            <CalendarDays className="h-4 w-4 text-amber-500" />
-            <span>Daily Average</span>
+        <div className={statCard}>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-brand-muted">
+            <CalendarDays className="h-4 w-4 shrink-0 text-brand-star" />
+            <span className="truncate">Daily Average</span>
           </div>
-          <div className="text-xl font-extrabold text-slate-900">
+          <div className="break-words text-lg font-bold tabular-nums text-brand-ink sm:text-xl">
             {formatAmount(averagePerDay, currency)}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-1">
-            <PieIcon className="h-4 w-4 text-amber-500" />
-            <span>Top Category</span>
+        <div className={statCard}>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-brand-muted">
+            <PieIcon className="h-4 w-4 shrink-0 text-brand-orange" />
+            <span className="truncate">Top Category</span>
           </div>
-          <div className="text-xl font-extrabold text-slate-900 truncate">
+          <div className="truncate text-lg font-bold text-brand-ink sm:text-xl">
             {categoryData[0]?.name || "None"}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-1">
-            <TrendingUp className="h-4 w-4 text-purple-600" />
-            <span>Total Expenses</span>
+        <div className={statCard}>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-brand-muted">
+            <TrendingUp className="h-4 w-4 shrink-0 text-brand-heart" />
+            <span className="truncate">Total Expenses</span>
           </div>
-          <div className="text-xl font-extrabold text-slate-900">
+          <div className="text-lg font-bold text-brand-ink sm:text-xl">
             {expenses.length}
           </div>
         </div>
       </div>
 
       {budgetProgress !== null && budgetLimit && (
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm">
-          <div className="flex justify-between items-center text-xs font-semibold text-slate-600 mb-2">
+        <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-4 shadow-neu-sm">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-brand-muted">
             <span>Budget Utilization</span>
             <span
               className={
-                budgetProgress > 100
-                  ? "text-red-600 font-bold"
-                  : budgetProgress > 90
-                  ? "text-red-600 font-bold"
+                budgetProgress > 90
+                  ? "font-bold text-red-600"
                   : budgetProgress > 75
-                  ? "text-amber-600 font-bold"
-                  : "text-emerald-600 font-bold"
+                  ? "font-bold text-amber-600"
+                  : "font-bold text-emerald-600"
               }
             >
               {budgetProgress}% ({formatAmount(totalSpent, currency)} / {formatAmount(budgetLimit, currency)})
             </span>
           </div>
-          <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden">
+          <div className="h-3 w-full overflow-hidden rounded-full bg-brand-bg-mid">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
-                budgetProgress > 90 ? "bg-red-500" : budgetProgress > 75 ? "bg-amber-500" : "bg-blue-600"
+                budgetProgress > 90 ? "bg-red-500" : budgetProgress > 75 ? "bg-amber-500" : "bg-brand-orange"
               }`}
               style={{ width: `${Math.min(budgetProgress, 100)}%` }}
             />
@@ -210,11 +215,11 @@ export default function ExpenseAnalytics({
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-sm">
-          <div className="flex items-center gap-2 mb-4">
-            <PieIcon className="h-4 w-4 text-blue-600" />
-            <h3 className="text-sm font-bold text-slate-900">Expense by Category</h3>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="min-w-0 rounded-2xl border border-brand-ink/10 bg-white/90 p-5 shadow-neu-sm">
+          <div className="mb-4 flex items-center gap-2">
+            <PieIcon className="h-4 w-4 text-brand-orange" />
+            <h3 className="text-sm font-bold text-brand-ink">Expense by Category</h3>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -240,7 +245,7 @@ export default function ExpenseAnalytics({
                   verticalAlign="bottom"
                   height={36}
                   formatter={(val: string) => (
-                    <span className="text-xs text-slate-600">{val}</span>
+                    <span className="text-xs text-brand-muted">{val}</span>
                   )}
                 />
               </PieChart>
@@ -248,36 +253,45 @@ export default function ExpenseAnalytics({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-sm">
-          <div className="flex items-center gap-2 mb-4">
+        <div className="min-w-0 rounded-2xl border border-brand-ink/10 bg-white/90 p-5 shadow-neu-sm">
+          <div className="mb-4 flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-emerald-600" />
-            <h3 className="text-sm font-bold text-slate-900">Spending by Member</h3>
+            <h3 className="text-sm font-bold text-brand-ink">Spending by Member</h3>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={memberData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748B" }} />
-                <YAxis tick={{ fontSize: 11, fill: "#64748B" }} />
+                <XAxis
+                  dataKey="name"
+                  tick={AXIS_TICK}
+                  interval="preserveStartEnd"
+                  tickFormatter={(value: string) => truncateLabel(value)}
+                />
+                <YAxis tick={AXIS_TICK} width={45} />
                 <Tooltip formatter={(val: any) => formatAmount(Number(val), currency)} />
-                <Bar dataKey="amount" fill="#3B82F6" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="amount" fill="#f39419" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <CalendarDays className="h-4 w-4 text-blue-600" />
-          <h3 className="text-sm font-bold text-slate-900">Daily Spending</h3>
+      <div className="min-w-0 rounded-2xl border border-brand-ink/10 bg-white/90 p-5 shadow-neu-sm">
+        <div className="mb-4 flex items-center gap-2">
+          <CalendarDays className="h-4 w-4 text-brand-orange" />
+          <h3 className="text-sm font-bold text-brand-ink">Daily Spending</h3>
         </div>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={dailyData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
-              <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748B" }} />
-              <YAxis tick={{ fontSize: 11, fill: "#64748B" }} />
+              <XAxis
+                dataKey="date"
+                tick={AXIS_TICK}
+                interval="preserveStartEnd"
+              />
+              <YAxis tick={AXIS_TICK} width={45} />
               <Tooltip formatter={(val: any) => formatAmount(Number(val), currency)} />
-              <Bar dataKey="amount" fill="#8B5CF6" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="amount" fill="#1d1a1c" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

@@ -54,19 +54,72 @@ export async function createNotificationsForUsers(
       data: notification.data || {},
     }));
 
-    const { error, count } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from('notifications')
-      .insert(notifications);
+      .insert(notifications)
+      .select('id');
 
     if (error) {
       return { count: 0, error: error.message };
     }
 
-    return { count: count || 0, error: null };
+    return { count: data?.length || 0, error: null };
   } catch (error) {
     console.error('Error creating notifications:', error);
     return { count: 0, error: 'Failed to create notifications' };
   }
+}
+
+/**
+ * Get every user who belongs to a trip, optionally excluding one user.
+ */
+export async function getTripNotificationRecipients(
+  tripId: string,
+  excludeUserId?: string
+): Promise<{ userIds: string[]; error: string | null }> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('trip_members')
+      .select('user_id')
+      .eq('trip_id', tripId);
+
+    if (error) {
+      return { userIds: [], error: error.message };
+    }
+
+    const userIds = (data || [])
+      .map((member) => member.user_id as string)
+      .filter((userId) => userId && userId !== excludeUserId);
+
+    return { userIds, error: null };
+  } catch (error) {
+    console.error('Error fetching trip notification recipients:', error);
+    return { userIds: [], error: 'Failed to fetch trip members' };
+  }
+}
+
+/**
+ * Create the same notification for every trip member.
+ */
+export async function notifyTripMembers(
+  tripId: string,
+  notification: Omit<Notification, 'id' | 'created_at' | 'read' | 'user_id'>,
+  options?: { excludeUserId?: string }
+): Promise<{ count: number; error: string | null }> {
+  const { userIds, error } = await getTripNotificationRecipients(
+    tripId,
+    options?.excludeUserId
+  );
+
+  if (error) {
+    return { count: 0, error };
+  }
+
+  if (userIds.length === 0) {
+    return { count: 0, error: null };
+  }
+
+  return createNotificationsForUsers(userIds, notification);
 }
 
 /**

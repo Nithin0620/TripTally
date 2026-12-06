@@ -4,10 +4,11 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { expensesApi } from "@/lib/api/expenses";
 import { tripsApi } from "@/lib/api/trips";
-import { modalBackdrop, modalContent } from "@/lib/animations";
 import { CURRENCIES, DEFAULT_CURRENCY } from "@/utils/currency";
 import Button from "@/components/ui/Button";
 import NeuInput from "@/components/ui/NeuInput";
+import Modal from "@/components/ui/Modal";
+import LoadingState from "@/components/ui/LoadingState";
 
 interface EditExpenseModalProps {
   expense: any;
@@ -24,6 +25,11 @@ interface CurrentUser {
   name: string;
   email: string;
 }
+
+const fieldClass =
+  "w-full rounded-xl border border-brand-ink/15 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-ink placeholder:text-brand-light transition-all duration-150 outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20";
+const labelClass =
+  "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-brand-muted";
 
 export default function EditExpenseModal({
   expense,
@@ -59,14 +65,6 @@ export default function EditExpenseModal({
   useEffect(() => {
     loadTripMembers();
   }, [tripId]);
-
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose]);
 
   const loadTripMembers = async () => {
     try {
@@ -173,355 +171,309 @@ export default function EditExpenseModal({
     }
   };
 
-  if (loading) {
-    return (
-      <motion.div
-        variants={modalBackdrop}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
-      >
-        <div className="text-[#64748B]">Loading...</div>
-      </motion.div>
-    );
-  }
-
   return (
-    <motion.div
-      variants={modalBackdrop}
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
-      onClick={onClose}
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title="Edit Expense"
+      subtitle="Adjust the amount, payer, or split for this shared cost."
+      size="lg"
     >
-      <motion.div
-        variants={modalContent}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto"
-      >
-        <div className="glass-card rounded-3xl p-8">
-          <div className="sticky top-0 flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-[#0F172A]">Edit Expense</h2>
-            <button
-              onClick={onClose}
-              className="text-[#64748B] hover:text-[#0F172A] transition-colors text-xl"
-            >
-              ✕
-            </button>
+      {loading ? (
+        <LoadingState variant="inline" text="Loading trip members..." />
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Basic Info */}
+          <div className="space-y-4">
+            <h3 className="font-serif-display text-lg font-normal text-brand-ink">
+              Expense Details
+            </h3>
+            <NeuInput
+              label="Title"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              placeholder="e.g., Dinner, Hotel, Transport"
+            />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <NeuInput
+                label="Amount"
+                type="number"
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+                placeholder="0.00"
+              />
+              <div>
+                <label className={labelClass}>Category</label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className={fieldClass}
+                >
+                  <option value="general">General</option>
+                  <option value="food">Food</option>
+                  <option value="accommodation">Accommodation</option>
+                  <option value="transport">Transport</option>
+                  <option value="activities">Activities</option>
+                  <option value="shopping">Shopping</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <NeuInput
+                label="Expense Date"
+                type="date"
+                value={expenseDate}
+                onChange={(e) => setExpenseDate(e.target.value)}
+              />
+              <div>
+                <label className={labelClass}>Currency</label>
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className={fieldClass}
+                >
+                  {CURRENCIES.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.symbol} {option.code}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className={labelClass}>Description</label>
+              <input
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Short details about this expense"
+                className={fieldClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Tags (comma separated)</label>
+              <input
+                type="text"
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+                placeholder="e.g. dinner, tips, shared"
+                className={fieldClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Notes</label>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                className={`${fieldClass} resize-none`}
+                placeholder="Optional notes"
+              />
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Basic Info */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-[#0F172A]">
-                Expense Details
-              </h3>
-              <NeuInput
-                label="Title"
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                placeholder="e.g., Dinner, Hotel, Transport"
-              />
-              <div className="grid grid-cols-2 gap-4">
-                <NeuInput
-                  label="Amount"
-                  type="number"
-                  step="0.01"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  required
-                  placeholder="0.00"
-                />
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[#475569]">
-                    Category
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
-                  >
-                    <option value="general">General</option>
-                    <option value="food">Food</option>
-                    <option value="accommodation">Accommodation</option>
-                    <option value="transport">Transport</option>
-                    <option value="activities">Activities</option>
-                    <option value="shopping">Shopping</option>
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <NeuInput
-                  label="Expense Date"
-                  type="date"
-                  value={expenseDate}
-                  onChange={(e) => setExpenseDate(e.target.value)}
-                />
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[#475569]">
-                    Currency
-                  </label>
-                  <select
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
-                  >
-                    {CURRENCIES.map((option) => (
-                      <option key={option.code} value={option.code}>
-                        {option.code}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#475569]">
-                  Description
-                </label>
-                <input
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Short details about this expense"
-                  className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#475569]">
-                  Tags (comma separated)
-                </label>
-                <input
-                  type="text"
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  placeholder="e.g. dinner, tips, shared"
-                  className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#475569]">
-                  Notes
-                </label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  rows={2}
-                  className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] placeholder-[#94A3B8] transition-all duration-300 resize-none"
-                  placeholder="Optional notes"
-                />
-              </div>
-            </div>
+          {/* Who Paid */}
+          <div>
+            <label className={labelClass}>Who Paid?</label>
+            <select
+              value={paidById}
+              onChange={(e) => setPaidById(e.target.value)}
+              className={fieldClass}
+            >
+              {tripMembers.map((m: any) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-            {/* Who Paid */}
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-[#475569]">
-                Who Paid?
-              </label>
-              <select
-                value={paidById}
-                onChange={(e) => setPaidById(e.target.value)}
-                className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
+          {/* Split Type */}
+          <div>
+            <label className={labelClass}>Split Type</label>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {(["equal", "percentage", "custom", "shares"] as const).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setSplitType(type)}
+                  className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition-all duration-200 ${
+                    splitType === type
+                      ? "bg-brand-ink text-white shadow-neu-sm"
+                      : "border border-brand-ink/12 bg-white text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
+                  }`}
+                >
+                  {type === "equal" && "= Equal"}
+                  {type === "percentage" && "% Percentage"}
+                  {type === "custom" && "Amounts"}
+                  {type === "shares" && "# Shares"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Members Selection */}
+          <div>
+            <label className={labelClass}>Split Among</label>
+            <div className="space-y-2">
+              {tripMembers.map((member: any) => (
+                <label
+                  key={member.id}
+                  className="flex items-center gap-3 rounded-xl border border-brand-ink/10 bg-brand-bg-soft/50 p-3 cursor-pointer transition-colors hover:bg-brand-bg-soft"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedMembers.includes(member.id)}
+                    onChange={() =>
+                      setSelectedMembers((prev) =>
+                        prev.includes(member.id)
+                          ? prev.filter((id) => id !== member.id)
+                          : [...prev, member.id]
+                      )
+                    }
+                    className="h-4 w-4 rounded accent-brand-orange cursor-pointer"
+                  />
+                  <span className="text-sm font-medium text-brand-ink">
+                    {member.name}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Split Details */}
+          <AnimatePresence>
+            {splitType === "percentage" && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-3 overflow-hidden"
               >
-                {tripMembers.map((m: any) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Split Type */}
-            <div>
-              <label className="mb-3 block text-sm font-semibold text-[#475569]">
-                Split Type
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {(["equal", "percentage", "custom", "shares"] as const).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setSplitType(type)}
-                    className={`rounded-xl px-4 py-3 font-semibold transition-all duration-300 ${
-                      splitType === type
-                        ? "neu-inset text-[#0F172A]"
-                        : "text-[#64748B] hover:text-[#0F172A] bg-white/50 border border-white/40"
-                    }`}
-                  >
-                    {type === "equal" && "= Equal"}
-                    {type === "percentage" && "% Percentage"}
-                    {type === "custom" && "Amounts"}
-                    {type === "shares" && "# Shares"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Members Selection */}
-            <div>
-              <label className="mb-3 block text-sm font-semibold text-[#475569]">
-                Split Among
-              </label>
-              <div className="space-y-2">
-                {tripMembers.map((member: any) => (
-                  <label
-                    key={member.id}
-                    className="flex items-center gap-3 rounded-xl bg-white/50 border border-white/40 p-3 cursor-pointer hover:bg-white/70 transition-all"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedMembers.includes(member.id)}
-                      onChange={() =>
-                        setSelectedMembers((prev) =>
-                          prev.includes(member.id)
-                            ? prev.filter((id) => id !== member.id)
-                            : [...prev, member.id]
-                        )
-                      }
-                      className="h-5 w-5 rounded accent-brand-blue cursor-pointer"
-                    />
-                    <span className="text-[#0F172A]">{member.name}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* Split Details */}
-            <AnimatePresence>
-              {splitType === "percentage" && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="space-y-3"
-                >
-                  <p className="text-sm text-[#475569] font-semibold">
-                    Enter percentage for each member:
-                  </p>
-                  {selectedMembers.map((memberId) => {
-                    const member = tripMembers.find((m: any) => m.id === memberId);
-                    return (
-                      <div key={memberId} className="flex items-center gap-3">
-                        <span className="text-[#0F172A] flex-1">
-                          {member?.name || "Unknown"}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            max="100"
-                            value={percentages[memberId] || ""}
-                            onChange={(e) =>
-                              setPercentages({ ...percentages, [memberId]: e.target.value })
-                            }
-                            className="neu-input w-20 rounded-lg px-2 py-2 text-[#0F172A] text-right"
-                          />
-                          <span className="text-[#64748B]">%</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </motion.div>
-              )}
-
-              {splitType === "custom" && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="space-y-3"
-                >
-                  <p className="text-sm text-[#475569] font-semibold">
-                    Enter amount for each member:
-                  </p>
-                  {selectedMembers.map((memberId) => {
-                    const member = tripMembers.find((m: any) => m.id === memberId);
-                    return (
-                      <div key={memberId} className="flex items-center gap-3">
-                        <span className="text-[#0F172A] flex-1">
-                          {member?.name || "Unknown"}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={customShares[memberId] || ""}
-                            onChange={(e) =>
-                              setCustomShares({ ...customShares, [memberId]: e.target.value })
-                            }
-                            className="neu-input w-24 rounded-lg px-2 py-2 text-[#0F172A] text-right"
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </motion.div>
-              )}
-
-              {splitType === "shares" && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="space-y-3"
-                >
-                  <p className="text-sm text-[#475569] font-semibold">
-                    Assign a number of shares for each member:
-                  </p>
-                  {selectedMembers.map((memberId) => {
-                    const member = tripMembers.find((m: any) => m.id === memberId);
-                    return (
-                      <div key={memberId} className="flex items-center gap-3">
-                        <span className="text-[#0F172A] flex-1">
-                          {member?.name || "Unknown"}
-                        </span>
+                <p className="text-xs font-semibold text-brand-muted">
+                  Enter percentage for each member:
+                </p>
+                {selectedMembers.map((memberId) => {
+                  const member = tripMembers.find((m: any) => m.id === memberId);
+                  return (
+                    <div key={memberId} className="flex items-center gap-3">
+                      <span className="flex-1 truncate text-sm text-brand-ink">
+                        {member?.name || "Unknown"}
+                      </span>
+                      <div className="flex items-center gap-2">
                         <input
                           type="number"
-                          step="1"
+                          step="0.01"
                           min="0"
-                          value={shareCounts[memberId] || ""}
+                          max="100"
+                          value={percentages[memberId] || ""}
                           onChange={(e) =>
-                            setShareCounts({ ...shareCounts, [memberId]: e.target.value })
+                            setPercentages({ ...percentages, [memberId]: e.target.value })
                           }
-                          className="neu-input w-24 rounded-lg px-2 py-2 text-[#0F172A] text-right"
+                          className="w-20 rounded-lg border border-brand-ink/15 bg-white px-2 py-2 text-right text-sm text-brand-ink outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                        />
+                        <span className="text-brand-muted">%</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </motion.div>
+            )}
+
+            {splitType === "custom" && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-3 overflow-hidden"
+              >
+                <p className="text-xs font-semibold text-brand-muted">
+                  Enter amount for each member:
+                </p>
+                {selectedMembers.map((memberId) => {
+                  const member = tripMembers.find((m: any) => m.id === memberId);
+                  return (
+                    <div key={memberId} className="flex items-center gap-3">
+                      <span className="flex-1 truncate text-sm text-brand-ink">
+                        {member?.name || "Unknown"}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={customShares[memberId] || ""}
+                          onChange={(e) =>
+                            setCustomShares({ ...customShares, [memberId]: e.target.value })
+                          }
+                          className="w-24 rounded-lg border border-brand-ink/15 bg-white px-2 py-2 text-right text-sm text-brand-ink outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
                         />
                       </div>
-                    );
-                  })}
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    </div>
+                  );
+                })}
+              </motion.div>
+            )}
 
-            {/* Buttons */}
-            <div className="flex gap-3 pt-4 border-t border-white/30">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={onClose}
-                className="flex-1"
+            {splitType === "shares" && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-3 overflow-hidden"
               >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                className="flex-1"
-                onClick={undefined}
-              >
-                {submitting ? "Saving..." : "Save Changes"}
-              </Button>
-            </div>
-          </form>
-        </div>
-      </motion.div>
-    </motion.div>
+                <p className="text-xs font-semibold text-brand-muted">
+                  Assign a number of shares for each member:
+                </p>
+                {selectedMembers.map((memberId) => {
+                  const member = tripMembers.find((m: any) => m.id === memberId);
+                  return (
+                    <div key={memberId} className="flex items-center gap-3">
+                      <span className="flex-1 truncate text-sm text-brand-ink">
+                        {member?.name || "Unknown"}
+                      </span>
+                      <input
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={shareCounts[memberId] || ""}
+                        onChange={(e) =>
+                          setShareCounts({ ...shareCounts, [memberId]: e.target.value })
+                        }
+                        className="w-24 rounded-lg border border-brand-ink/15 bg-white px-2 py-2 text-right text-sm text-brand-ink outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                      />
+                    </div>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Buttons */}
+          <div className="flex flex-col-reverse gap-3 border-t border-brand-ink/8 pt-4 sm:flex-row">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              className="flex-1"
+              disabled={submitting}
+            >
+              {submitting ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Modal>
   );
 }

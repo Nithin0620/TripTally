@@ -44,21 +44,25 @@ export default function BalanceSummary({
       transition={{ duration: 0.5 }}
     >
       <NeuCard>
-        <h3 className="text-xl font-bold text-[#0F172A] mb-6">
+        <h3 className="mb-6 font-serif-display text-xl font-normal text-brand-ink">
           Balance Summary
         </h3>
 
-        <div className="mb-6 neu-inset rounded-2xl p-4">
-          <div className="flex justify-between items-center">
-            <div>
-              <p className="text-[#64748B] text-sm">Total Expenses</p>
-              <p className="text-2xl font-bold text-brand-blue">
+        <div className="mb-6 rounded-2xl border border-brand-ink/8 bg-brand-bg-soft/70 p-4 shadow-neu-inset-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
+                Total Expenses
+              </p>
+              <p className="break-words text-2xl font-bold tabular-nums text-brand-orange">
                 {formatAmount(totalExpensed, currencyCode)}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[#64748B] text-sm">Settlements Needed</p>
-              <p className="text-2xl font-bold text-[#0F172A]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
+                Settlements Needed
+              </p>
+              <p className="text-2xl font-bold text-brand-ink">
                 {settlement.settlements?.length || 0}
               </p>
             </div>
@@ -67,7 +71,7 @@ export default function BalanceSummary({
 
         <div className="space-y-2">
           {entries.length === 0 ? (
-            <p className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-3 text-sm font-semibold text-emerald-700">
+            <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-700">
               All balances are settled
             </p>
           ) : (
@@ -87,17 +91,19 @@ export default function BalanceSummary({
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  className={`rounded-xl p-3 border ${
+                  className={`rounded-xl border p-3 ${
                     entry.isCreditor
-                      ? "bg-emerald-500/10 border-emerald-500/20"
-                      : "bg-red-500/10 border-red-500/20"
+                      ? "border-emerald-500/20 bg-emerald-500/10"
+                      : "border-brand-heart/20 bg-brand-heart/10"
                   }`}
                 >
-                  <div className="flex justify-between items-center">
-                    <p className="font-medium text-sm text-[#0F172A]">{label}</p>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="min-w-0 truncate text-sm font-medium text-brand-ink">
+                      {label}
+                    </p>
                     <p
-                      className={`font-bold ${
-                        entry.isCreditor ? "text-emerald-600" : "text-red-500"
+                      className={`shrink-0 font-bold tabular-nums ${
+                        entry.isCreditor ? "text-emerald-600" : "text-brand-heart"
                       }`}
                     >
                       {formatAmount(Math.abs(entry.balance), currencyCode)}
@@ -109,7 +115,7 @@ export default function BalanceSummary({
           )}
         </div>
 
-        <p className="text-xs text-[#94A3B8] mt-6 text-center">
+        <p className="mt-6 text-center text-xs text-brand-light">
           Balances include all expenses and recorded settlement payments
         </p>
       </NeuCard>

@@ -1,8 +1,4 @@
-/**
- * AttractionsSection Component
- * Grid layout for must-visit attractions with images and descriptions
- * Supports fade-in animations on scroll
- */
+import { Landmark } from 'lucide-react';
 
 interface Attraction {
   name: string;
@@ -24,22 +20,22 @@ function AttractionCard({
 }) {
   return (
     <div
-      className="group animate-fadeInUp hover:-translate-y-2 transition-transform duration-300"
+      className="group animate-fadeInUp transition-transform duration-300 hover:-translate-y-1.5"
       style={{ animationDelay: `${index * 0.1}s` }}
     >
-      <div className="relative rounded-2xl overflow-hidden h-64 mb-4 neu-glass">
+      <div className="relative mb-4 h-60 overflow-hidden rounded-2xl bg-brand-bg-mid shadow-neu-sm sm:h-64">
         <img
           src={attraction.image_placeholder}
           alt={attraction.name}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
           loading="lazy"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/70 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
       </div>
-      <h3 className="text-xl font-bold text-[#0F172A] group-hover:text-[#3B82F6] transition-colors mb-2">
+      <h3 className="mb-2 text-lg font-bold text-brand-ink transition-colors group-hover:text-brand-accent-hover">
         {attraction.name}
       </h3>
-      <p className="text-[#64748B] text-sm">{attraction.description}</p>
+      <p className="text-sm leading-relaxed text-brand-muted">{attraction.description}</p>
     </div>
   );
 }
@@ -49,15 +45,23 @@ export default function AttractionsSection({
   placeName,
 }: AttractionsSectionProps) {
   return (
-    <section className="py-20">
-      <div className="mb-12 animate-fadeIn">
-        <h2 className="text-4xl md:text-5xl font-bold text-[#0F172A] mb-3">
-          🏛️ Must-Visit Attractions
-        </h2>
-        <div className="w-12 h-1 bg-gradient-to-r from-[#3B82F6] to-transparent rounded-full" />
+    <section className="py-16 md:py-20">
+      <div className="mb-10 animate-fadeIn">
+        <div className="mb-3 flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-orange/10 text-brand-accent-hover">
+            <Landmark className="h-5 w-5" />
+          </span>
+          <h2 className="font-serif-display text-3xl text-brand-ink md:text-4xl">
+            Must-Visit Attractions
+          </h2>
+        </div>
+        <p className="mb-4 text-sm text-brand-muted">
+          Handpicked highlights to experience while exploring {placeName}.
+        </p>
+        <div className="h-1 w-12 rounded-full bg-gradient-to-r from-brand-orange to-transparent" />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
         {attractions.map((attraction, idx) => (
           <AttractionCard key={idx} attraction={attraction} index={idx} />
         ))}

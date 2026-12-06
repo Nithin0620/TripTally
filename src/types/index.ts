@@ -119,15 +119,48 @@ export interface Receipt {
   created_at: string;
 }
 
+export interface TemplateItineraryItem {
+  day: number;
+  title: string;
+  location?: string;
+  category?: string;
+  notes?: string;
+}
+
 export interface Template {
   id: string;
   title: string;
   location?: string;
   days?: number;
   budget_range?: string;
+  description?: string;
+  cover_image?: string;
+  itinerary?: TemplateItineraryItem[];
+  use_count?: number;
   is_public: boolean;
   created_by?: string;
   created_at: string;
+}
+
+export type RatingTargetType = 'trip' | 'template' | 'place';
+
+export interface Rating {
+  id: string;
+  target_type: RatingTargetType;
+  target_id: string;
+  user_id: string;
+  rating: number;
+  review?: string | null;
+  created_at: string;
+  updated_at: string;
+  user?: Pick<User, 'id' | 'name' | 'profile_image'>;
+}
+
+export interface RatingSummary {
+  average: number;
+  count: number;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+  userRating?: Rating | null;
 }
 
 export interface Settlement {
@@ -326,7 +359,17 @@ export interface ExploreCategory {
 export interface Notification {
   id: string;
   user_id: string;
-  type: 'trip_invite' | 'expense_added' | 'activity_added' | 'settlement_updated' | 'payment_reminder' | 'member_joined' | 'system';
+  type:
+    | 'trip_invite'
+    | 'expense_added'
+    | 'activity_added'
+    | 'settlement_updated'
+    | 'payment_reminder'
+    | 'member_joined'
+    | 'trip_updated'
+    | 'chat_mention'
+    | 'rating_received'
+    | 'system';
   title: string;
   message: string;
   trip_id?: string;

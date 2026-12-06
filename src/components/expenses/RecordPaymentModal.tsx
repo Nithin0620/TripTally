@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { settlementApi } from "@/lib/api/misc";
-import { modalBackdrop, modalContent } from "@/lib/animations";
 import Button from "@/components/ui/Button";
 import NeuInput from "@/components/ui/NeuInput";
-import { CheckCircle2, DollarSign, X, ArrowRight, CreditCard, Banknote, Smartphone } from "lucide-react";
+import Modal from "@/components/ui/Modal";
+import { DollarSign, CreditCard, Banknote, Smartphone } from "lucide-react";
 
 interface RecordPaymentModalProps {
   isOpen: boolean;
@@ -20,6 +19,11 @@ interface RecordPaymentModalProps {
   onPaymentRecorded: () => void;
   showToast: (message: string, type: "success" | "error" | "info") => void;
 }
+
+const fieldClass =
+  "w-full rounded-xl border border-brand-ink/15 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-ink placeholder:text-brand-light transition-all duration-150 outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20";
+const labelClass =
+  "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-brand-muted";
 
 export default function RecordPaymentModal({
   isOpen,
@@ -90,155 +94,115 @@ export default function RecordPaymentModal({
   ];
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        {/* Backdrop */}
-        <motion.div
-          variants={modalBackdrop}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
-          onClick={onClose}
-        />
-
-        {/* Modal Window */}
-        <motion.div
-          variants={modalContent}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="relative w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur-xl z-10"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-                <CheckCircle2 className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Record Settle Up Payment</h3>
-                <p className="text-xs text-slate-500">Record debt payment between members</p>
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Record Settle Up Payment"
+      subtitle="Log a payment made between group members."
+      size="md"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Payer and Receiver Row */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className={labelClass}>Who Paid?</label>
+            <select
+              value={fromUserId}
+              onChange={(e) => setFromUserId(e.target.value)}
+              className={fieldClass}
             >
-              <X className="h-4 w-4" />
-            </button>
+              {members.map((m) => {
+                const u = m.user || m;
+                return (
+                  <option key={u.id} value={u.id}>
+                    {u.name || u.email}
+                  </option>
+                );
+              })}
+            </select>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Payer and Receiver Row */}
-            <div className="grid grid-cols-2 gap-3 items-center">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Who Paid?</label>
-                <select
-                  value={fromUserId}
-                  onChange={(e) => setFromUserId(e.target.value)}
-                  className="w-full text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          <div>
+            <label className={labelClass}>Paid To?</label>
+            <select
+              value={toUserId}
+              onChange={(e) => setToUserId(e.target.value)}
+              className={fieldClass}
+            >
+              {members.map((m) => {
+                const u = m.user || m;
+                return (
+                  <option key={u.id} value={u.id}>
+                    {u.name || u.email}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        </div>
+
+        {/* Amount */}
+        <div>
+          <label className={labelClass}>Amount ({currency})</label>
+          <NeuInput
+            type="number"
+            step="0.01"
+            min="0.01"
+            placeholder="0.00"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            required
+          />
+        </div>
+
+        {/* Payment Method Selector */}
+        <div>
+          <label className={labelClass}>Payment Method</label>
+          <div className="grid grid-cols-2 gap-2">
+            {paymentMethods.map((pm) => {
+              const Icon = pm.icon;
+              const isSelected = paymentMethod === pm.id;
+              return (
+                <button
+                  key={pm.id}
+                  type="button"
+                  onClick={() => setPaymentMethod(pm.id)}
+                  className={`flex items-center gap-2 rounded-xl border p-2.5 text-xs font-semibold transition-all ${
+                    isSelected
+                      ? "border-brand-orange bg-brand-orange/10 text-brand-ink shadow-neu-sm"
+                      : "border-brand-ink/10 bg-brand-bg-soft/60 text-brand-muted hover:bg-brand-bg-soft"
+                  }`}
                 >
-                  {members.map((m) => {
-                    const u = m.user || m;
-                    return (
-                      <option key={u.id} value={u.id}>
-                        {u.name || u.email}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
+                  <Icon className={`h-3.5 w-3.5 shrink-0 ${isSelected ? "text-brand-orange" : ""}`} />
+                  <span className="truncate">{pm.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Paid To?</label>
-                <select
-                  value={toUserId}
-                  onChange={(e) => setToUserId(e.target.value)}
-                  className="w-full text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {members.map((m) => {
-                    const u = m.user || m;
-                    return (
-                      <option key={u.id} value={u.id}>
-                        {u.name || u.email}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-            </div>
+        {/* Optional Notes */}
+        <div>
+          <label className={labelClass}>Note / Reference (Optional)</label>
+          <input
+            type="text"
+            placeholder="e.g. UPI Ref #893247"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className={fieldClass}
+          />
+        </div>
 
-            {/* Amount */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Amount ({currency})
-              </label>
-              <NeuInput
-                type="number"
-                step="0.01"
-                min="0.01"
-                placeholder="0.00"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-              />
-            </div>
-
-            {/* Payment Method Selector */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                Payment Method
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {paymentMethods.map((pm) => {
-                  const Icon = pm.icon;
-                  const isSelected = paymentMethod === pm.id;
-                  return (
-                    <button
-                      key={pm.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(pm.id)}
-                      className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition-all ${
-                        isSelected
-                          ? "border-blue-500 bg-blue-50/80 text-blue-700 shadow-sm"
-                          : "border-slate-200 bg-slate-50/60 text-slate-600 hover:bg-slate-100"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{pm.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Optional Notes */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Note / Reference (Optional)
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. UPI Ref #893247"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            {/* Actions */}
-            <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-              <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" disabled={submitting}>
-                {submitting ? "Recording..." : "Record Payment"}
-              </Button>
-            </div>
-          </form>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        {/* Actions */}
+        <div className="flex flex-col-reverse gap-2.5 border-t border-brand-ink/8 pt-3 sm:flex-row sm:justify-end">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={submitting}>
+            {submitting ? "Recording..." : "Record Payment"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

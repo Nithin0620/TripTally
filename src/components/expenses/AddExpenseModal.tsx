@@ -5,10 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { expensesApi } from "@/lib/api/expenses";
 import { tripsApi } from "@/lib/api/trips";
 import { useToast } from "@/hooks/useToast";
-import { modalBackdrop, modalContent } from "@/lib/animations";
 import { CURRENCIES, DEFAULT_CURRENCY, formatAmount } from "@/utils/currency";
 import Button from "@/components/ui/Button";
 import NeuInput from "@/components/ui/NeuInput";
+import Modal from "@/components/ui/Modal";
+import LoadingState from "@/components/ui/LoadingState";
 
 interface AddExpenseModalProps {
   tripId: string;
@@ -23,6 +24,12 @@ interface CurrentUser {
   name: string;
   email: string;
 }
+
+const fieldClass =
+  "w-full rounded-xl border border-brand-ink/15 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-ink placeholder:text-brand-light transition-all duration-150 outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20";
+const labelClass =
+  "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-brand-muted";
+const errorClass = "mt-1 text-xs font-medium text-rose-600";
 
 export default function AddExpenseModal({
   tripId,
@@ -236,54 +243,21 @@ export default function AddExpenseModal({
     return tripMembers.find((m) => m.id === id)?.name || "Unknown";
   };
 
-  if (loading) {
-    return (
-      <motion.div
-        variants={modalBackdrop}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm"
-      >
-        <div className="text-[#64748B]">Loading...</div>
-      </motion.div>
-    );
-  }
-
   return (
-    <motion.div
-      variants={modalBackdrop}
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
-      onClick={onClose}
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title="Add New Expense"
+      subtitle="Record a shared cost and choose how it should be split."
+      size="lg"
     >
-      <motion.div
-        variants={modalContent}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        onClick={(e) => e.stopPropagation()}
-        className="glass-card rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-      >
-        {/* Header */}
-        <div className="sticky top-0 glass-card rounded-t-3xl z-10 p-6 border-b border-white/30">
-          <h2 className="text-2xl font-bold text-[#0F172A]">
-            Add New Expense
-          </h2>
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 text-[#64748B] hover:text-[#0F172A] transition-colors text-xl"
-          >
-            ✕
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+      {loading ? (
+        <LoadingState variant="inline" text="Loading trip members..." />
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Basic Info */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-[#0F172A]">
+            <h3 className="font-serif-display text-lg font-normal text-brand-ink">
               Expense Details
             </h3>
 
@@ -295,12 +269,10 @@ export default function AddExpenseModal({
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Dinner, Hotel, Transport"
               />
-              {errors.title && (
-                <p className="text-red-400 text-xs mt-1">{errors.title}</p>
-              )}
+              {errors.title && <p className={errorClass}>{errors.title}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <NeuInput
                   label="Amount *"
@@ -310,19 +282,15 @@ export default function AddExpenseModal({
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="0.00"
                 />
-                {errors.amount && (
-                  <p className="text-red-400 text-xs mt-1">{errors.amount}</p>
-                )}
+                {errors.amount && <p className={errorClass}>{errors.amount}</p>}
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#475569]">
-                  Category
-                </label>
+                <label className={labelClass}>Category</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
+                  className={fieldClass}
                 >
                   <option value="general">General</option>
                   <option value="food">Food</option>
@@ -334,7 +302,7 @@ export default function AddExpenseModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <NeuInput
                   label="Expense Date *"
@@ -343,22 +311,20 @@ export default function AddExpenseModal({
                   onChange={(e) => setExpenseDate(e.target.value)}
                 />
                 {errors.expenseDate && (
-                  <p className="text-red-400 text-xs mt-1">{errors.expenseDate}</p>
+                  <p className={errorClass}>{errors.expenseDate}</p>
                 )}
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#475569]">
-                  Currency
-                </label>
+                <label className={labelClass}>Currency</label>
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
+                  className={fieldClass}
                 >
                   {CURRENCIES.map((option) => (
                     <option key={option.code} value={option.code}>
-                      {option.code}
+                      {option.symbol} {option.code}
                     </option>
                   ))}
                 </select>
@@ -366,54 +332,46 @@ export default function AddExpenseModal({
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#475569]">
-                Description
-              </label>
+              <label className={labelClass}>Description</label>
               <input
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Short details about this expense"
-                className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
+                className={fieldClass}
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#475569]">
-                Tags (comma separated)
-              </label>
+              <label className={labelClass}>Tags (comma separated)</label>
               <input
                 type="text"
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
                 placeholder="e.g. dinner, tips, shared"
-                className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
+                className={fieldClass}
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#475569]">
-                Notes
-              </label>
+              <label className={labelClass}>Notes</label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Add any notes about this expense..."
                 rows={2}
-                className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] placeholder-[#94A3B8] transition-all duration-300 resize-none"
+                className={`${fieldClass} resize-none`}
               />
             </div>
           </div>
 
           {/* Who Paid */}
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#475569]">
-              Who Paid? *
-            </label>
+            <label className={labelClass}>Who Paid? *</label>
             <select
               value={paidById}
               onChange={(e) => setPaidById(e.target.value)}
-              className="neu-input w-full rounded-xl px-4 py-3 text-[#0F172A] transition-all duration-300"
+              className={fieldClass}
             >
               <option value="">Select person</option>
               {tripMembers.map((member) => (
@@ -422,26 +380,22 @@ export default function AddExpenseModal({
                 </option>
               ))}
             </select>
-            {errors.paidById && (
-              <p className="text-red-400 text-xs mt-1">{errors.paidById}</p>
-            )}
+            {errors.paidById && <p className={errorClass}>{errors.paidById}</p>}
           </div>
 
           {/* Split Type */}
           <div>
-            <label className="mb-3 block text-sm font-semibold text-[#475569]">
-              Split Type
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <label className={labelClass}>Split Type</label>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {(["equal", "percentage", "custom", "shares"] as const).map((type) => (
                 <button
                   key={type}
                   type="button"
                   onClick={() => setSplitType(type)}
-                  className={`rounded-xl px-4 py-3 font-semibold transition-all duration-300 ${
+                  className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition-all duration-200 ${
                     splitType === type
-                      ? "neu-inset text-[#0F172A]"
-                      : "text-[#64748B] hover:text-[#0F172A] bg-white/50 border border-white/40"
+                      ? "bg-brand-ink text-white shadow-neu-sm"
+                      : "border border-brand-ink/12 bg-white text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
                   }`}
                 >
                   {type === "equal" && "= Equal"}
@@ -455,29 +409,27 @@ export default function AddExpenseModal({
 
           {/* Members Selection */}
           <div>
-            <label className="mb-3 block text-sm font-semibold text-[#475569]">
-              Split Among *
-            </label>
+            <label className={labelClass}>Split Among *</label>
             <div className="space-y-2">
               {tripMembers.map((member) => (
                 <label
                   key={member.id}
-                  className="flex items-center gap-3 rounded-xl bg-white/50 border border-white/40 p-3 cursor-pointer hover:bg-white/70 transition-all"
+                  className="flex items-center gap-3 rounded-xl border border-brand-ink/10 bg-brand-bg-soft/50 p-3 cursor-pointer transition-colors hover:bg-brand-bg-soft"
                 >
                   <input
                     type="checkbox"
                     checked={selectedMembers.includes(member.id)}
                     onChange={() => toggleMember(member.id)}
-                    className="h-5 w-5 rounded accent-brand-blue cursor-pointer"
+                    className="h-4 w-4 rounded accent-brand-orange cursor-pointer"
                   />
-                  <span className="text-[#0F172A]">{member.name}</span>
+                  <span className="text-sm font-medium text-brand-ink">
+                    {member.name}
+                  </span>
                 </label>
               ))}
             </div>
             {errors.selectedMembers && (
-              <p className="text-red-400 text-xs mt-2">
-                {errors.selectedMembers}
-              </p>
+              <p className={errorClass}>{errors.selectedMembers}</p>
             )}
           </div>
 
@@ -488,14 +440,14 @@ export default function AddExpenseModal({
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="space-y-3"
+                className="space-y-3 overflow-hidden"
               >
-                <p className="text-sm text-[#475569] font-semibold">
+                <p className="text-xs font-semibold text-brand-muted">
                   Enter percentage for each member:
                 </p>
                 {selectedMembers.map((memberId) => (
                   <div key={memberId} className="flex items-center gap-3">
-                    <span className="text-[#0F172A] flex-1">
+                    <span className="flex-1 truncate text-sm text-brand-ink">
                       {getMemberName(memberId)}
                     </span>
                     <div className="flex items-center gap-2">
@@ -512,14 +464,14 @@ export default function AddExpenseModal({
                           })
                         }
                         placeholder="0"
-                        className="neu-input w-20 rounded-lg px-2 py-2 text-[#0F172A] text-right"
+                        className="w-20 rounded-lg border border-brand-ink/15 bg-white px-2 py-2 text-right text-sm text-brand-ink outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
                       />
-                      <span className="text-[#64748B]">%</span>
+                      <span className="text-brand-muted">%</span>
                     </div>
                   </div>
                 ))}
                 {errors.percentages && (
-                  <p className="text-red-400 text-xs">{errors.percentages}</p>
+                  <p className={errorClass}>{errors.percentages}</p>
                 )}
               </motion.div>
             )}
@@ -529,18 +481,18 @@ export default function AddExpenseModal({
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="space-y-3"
+                className="space-y-3 overflow-hidden"
               >
-                <p className="text-sm text-[#475569] font-semibold">
+                <p className="text-xs font-semibold text-brand-muted">
                   Enter amount for each member:
                 </p>
                 {selectedMembers.map((memberId) => (
                   <div key={memberId} className="flex items-center gap-3">
-                    <span className="text-[#0F172A] flex-1">
+                    <span className="flex-1 truncate text-sm text-brand-ink">
                       {getMemberName(memberId)}
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="text-[#64748B]">
+                      <span className="text-brand-muted">
                         {CURRENCIES.find((option) => option.code === currency)?.symbol || currency}
                       </span>
                       <input
@@ -555,13 +507,13 @@ export default function AddExpenseModal({
                           })
                         }
                         placeholder="0.00"
-                        className="neu-input w-24 rounded-lg px-2 py-2 text-[#0F172A] text-right"
+                        className="w-24 rounded-lg border border-brand-ink/15 bg-white px-2 py-2 text-right text-sm text-brand-ink outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
                       />
                     </div>
                   </div>
                 ))}
                 {errors.customShares && (
-                  <p className="text-red-400 text-xs">{errors.customShares}</p>
+                  <p className={errorClass}>{errors.customShares}</p>
                 )}
               </motion.div>
             )}
@@ -571,14 +523,14 @@ export default function AddExpenseModal({
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="space-y-3"
+                className="space-y-3 overflow-hidden"
               >
-                <p className="text-sm text-[#475569] font-semibold">
+                <p className="text-xs font-semibold text-brand-muted">
                   Assign a number of shares for each member:
                 </p>
                 {selectedMembers.map((memberId) => (
                   <div key={memberId} className="flex items-center gap-3">
-                    <span className="text-[#0F172A] flex-1">
+                    <span className="flex-1 truncate text-sm text-brand-ink">
                       {getMemberName(memberId)}
                     </span>
                     <input
@@ -593,19 +545,19 @@ export default function AddExpenseModal({
                         })
                       }
                       placeholder="1"
-                      className="neu-input w-24 rounded-lg px-2 py-2 text-[#0F172A] text-right"
+                      className="w-24 rounded-lg border border-brand-ink/15 bg-white px-2 py-2 text-right text-sm text-brand-ink outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
                     />
                   </div>
                 ))}
                 {errors.shareCounts && (
-                  <p className="text-red-400 text-xs">{errors.shareCounts}</p>
+                  <p className={errorClass}>{errors.shareCounts}</p>
                 )}
               </motion.div>
             )}
           </AnimatePresence>
 
           {/* Buttons */}
-          <div className="flex gap-3 pt-6 border-t border-white/30">
+          <div className="flex flex-col-reverse gap-3 border-t border-brand-ink/8 pt-4 sm:flex-row">
             <Button
               type="button"
               variant="secondary"
@@ -618,13 +570,13 @@ export default function AddExpenseModal({
               type="submit"
               variant="primary"
               className="flex-1"
-              onClick={undefined}
+              disabled={submitting}
             >
               {submitting ? "Creating..." : "Create Expense"}
             </Button>
           </div>
         </form>
-      </motion.div>
-    </motion.div>
+      )}
+    </Modal>
   );
 }

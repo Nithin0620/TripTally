@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { Place } from '@/types';
+import Button from '@/components/ui/Button';
+import EmptyState from '@/components/ui/EmptyState';
 import PlaceCard from './PlaceCard';
-import { Loader2 } from 'lucide-react';
 
 interface CategorySectionProps {
   category: string;
@@ -16,6 +18,14 @@ interface CategorySectionProps {
   ) => Promise<{ places: Place[]; hasMore: boolean }>;
 }
 
+const categoryIcons: Record<string, string> = {
+  Beaches: 'Coastal escapes',
+  Mountains: 'High-altitude adventures',
+  Cities: 'Urban explorations',
+  Spiritual: 'Sacred journeys',
+  Luxury: 'Premium stays',
+};
+
 export default function CategorySection({
   category,
   places,
@@ -25,6 +35,7 @@ export default function CategorySection({
   const [displayedPlaces, setDisplayedPlaces] = useState(places);
   const [isLoading, setIsLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     setDisplayedPlaces(places);
@@ -35,117 +46,111 @@ export default function CategorySection({
     if (!onLoadMore) return;
 
     setIsLoading(true);
+    setLoadError('');
+
     try {
       const result = await onLoadMore(category, displayedPlaces.length);
       const newPlaces = result?.places || [];
 
       if (newPlaces.length > 0) {
-        setDisplayedPlaces((prev) => [...prev, ...newPlaces]);
+        setDisplayedPlaces((previous) => [...previous, ...newPlaces]);
       }
 
       setHasMore(result?.hasMore ?? false);
     } catch (error) {
       console.error('Failed to load more places:', error);
+      setLoadError('We could not load more places right now.');
       setHasMore(false);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getCategoryEmoji = (cat: string) => {
-    const emojis: Record<string, string> = {
-      Beaches: '🏖️',
-      Mountains: '⛰️',
-      Cities: '🏙️',
-      Spiritual: '🙏',
-      Luxury: '✨',
-    };
-    return emojis[cat] || '📍';
-  };
-
   return (
     <section className="py-1 md:py-2">
-      {/* Category Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
         viewport={{ once: true }}
-        className="mb-12"
+        className="mb-8"
       >
-        <h2 className="text-4xl md:text-5xl font-bold text-[#0F172A] mb-3 flex items-center gap-3">
-          <span className="text-3xl">{getCategoryEmoji(category)}</span>
+        <h2 className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-serif-display text-3xl text-brand-ink md:text-4xl">
           {category}
+          <span className="font-sans text-xs font-semibold uppercase tracking-wider text-brand-light">
+            {categoryIcons[category] || 'Curated destinations'}
+          </span>
         </h2>
-        <div className="w-12 h-1 bg-gradient-to-r from-[#3B82F6] to-transparent rounded-full" />
+        <div className="h-1 w-12 rounded-full bg-gradient-to-r from-brand-orange to-transparent" />
       </motion.div>
 
-      {/* Places Grid */}
-      <motion.div
-        className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true }}
-        variants={{
-          visible: {
-            transition: {
-              staggerChildren: 0.1,
-            },
-          },
-          hidden: {},
-        }}
-      >
-        <AnimatePresence mode="popLayout">
-          {displayedPlaces.map((place, idx) => (
-            <motion.div
-              key={place.id}
-              variants={{
-                hidden: { opacity: 0, y: 20 },
-                visible: { opacity: 1, y: 0 },
-              }}
-              transition={{ duration: 0.5, ease: 'easeOut' }}
-              layout
-            >
-              <PlaceCard place={place} isAI={place.id.startsWith('ai-')} />
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </motion.div>
+      {displayedPlaces.length === 0 ? (
+        <EmptyState
+          title={`No ${category.toLowerCase()} destinations yet`}
+          description="We are curating more places for this collection. Try another category or search the atlas."
+          actionLabel="Search destinations"
+          actionHref="/explore"
+        />
+      ) : (
+        <motion.div
+          className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3"
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true }}
+          variants={{
+            visible: { transition: { staggerChildren: 0.1 } },
+            hidden: {},
+          }}
+        >
+          <AnimatePresence mode="popLayout">
+            {displayedPlaces.map((place) => (
+              <motion.div
+                key={place.id}
+                variants={{
+                  hidden: { opacity: 0, y: 20 },
+                  visible: { opacity: 1, y: 0 },
+                }}
+                transition={{ duration: 0.5, ease: 'easeOut' }}
+                layout
+              >
+                <PlaceCard place={place} isAI={place.id.startsWith('ai-')} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      )}
 
-      {/* Debug info */}
-      {process.env.NODE_ENV === 'development' && (
-        <div className="text-xs text-slate-400 text-center mb-4">
-          Showing {displayedPlaces.length} places ({places.length} from DB)
+      {loadError && (
+        <div
+          role="alert"
+          className="mx-auto mb-4 flex max-w-md items-start justify-center gap-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-3.5 py-2.5 text-center text-xs font-medium text-rose-700"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{loadError}</span>
         </div>
       )}
 
-      {/* See More Button */}
-      {onLoadMore && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          viewport={{ once: true }}
-          className="flex justify-center"
-        >
-          <button
+      {hasMore && onLoadMore && (
+        <div className="flex justify-center">
+          <Button
+            variant="secondary"
             onClick={handleLoadMore}
             disabled={isLoading}
-            className="relative group px-8 py-3 neu-glass hover:bg-white/80 border border-slate-200 hover:border-[#3B82F6]/30 rounded-full text-[#0F172A] font-semibold transition-all duration-300 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="gap-2 rounded-full px-7 py-3 text-sm"
           >
             {isLoading ? (
               <>
-                <Loader2 size={18} className="animate-spin" />
-                Loading...
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Loading...</span>
               </>
             ) : (
               <>
-                See More {category}
-                <span className="group-hover:translate-x-1 transition-transform">→</span>
+                <span>See more {category}</span>
+                <span aria-hidden="true">→</span>
               </>
             )}
-          </button>
-        </motion.div>
+          </Button>
+        </div>
       )}
     </section>
   );
