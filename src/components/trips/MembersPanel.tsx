@@ -6,6 +6,7 @@ import NeuCard from "@/components/ui/NeuCard";
 import InviteSection from "@/components/expenses/InviteSection";
 import { tripsApi } from "@/lib/api";
 import { TripMember, TripRole } from "@/types";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 
 interface MembersPanelProps {
   tripId: string;
@@ -29,6 +30,8 @@ export default function MembersPanel({
   showToast,
 }: MembersPanelProps) {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [showRemoveMemberModal, setShowRemoveMemberModal] = useState(false);
+  const [removingMember, setRemovingMember] = useState<TripMember | null>(null);
   const canManage = currentUserRole === "owner";
 
   const handleRoleChange = async (member: TripMember, role: TripRole) => {
@@ -45,9 +48,14 @@ export default function MembersPanel({
     onMembersChanged();
   };
 
-  const handleRemove = async (member: TripMember) => {
-    const user = member.users || member.user;
-    if (!confirm(`Remove ${user?.name || user?.email || "this member"} from the trip?`)) return;
+  const handleRemove = (member: TripMember) => {
+    setRemovingMember(member);
+    setShowRemoveMemberModal(true);
+  };
+
+  const handleConfirmRemoveMember = async () => {
+    const member = removingMember;
+    if (!member) return;
 
     setUpdatingId(member.user_id);
     const response = await tripsApi.removeMember(tripId, member.user_id);
@@ -55,11 +63,15 @@ export default function MembersPanel({
 
     if (response.error) {
       showToast(response.error, "error");
+      setShowRemoveMemberModal(false);
+      setRemovingMember(null);
       return;
     }
 
     showToast("Member removed", "success");
     onMembersChanged();
+    setShowRemoveMemberModal(false);
+    setRemovingMember(null);
   };
 
   return (
@@ -179,6 +191,27 @@ export default function MembersPanel({
           </p>
         )}
       </NeuCard>
+
+      <ConfirmModal
+        isOpen={showRemoveMemberModal}
+        onClose={() => {
+          setShowRemoveMemberModal(false);
+          setRemovingMember(null);
+        }}
+        title="Remove Member"
+        message={
+          removingMember ? (
+            <>
+              Remove <strong>{removingMember.users?.name || removingMember.user?.name || "this member"}</strong> from the trip? This cannot be undone.
+            </>
+          ) : (
+            "Remove this member from the trip? This cannot be undone."
+          )
+        }
+        confirmLabel="Remove Member"
+        variant="destructive"
+        onConfirm={handleConfirmRemoveMember}
+      />
     </div>
   );
 }

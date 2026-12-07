@@ -16,6 +16,7 @@ import {
   deleteTrip,
 } from '@/services/trip.service';
 import { forbiddenResponse } from '@/middleware/auth';
+import { notifyTripMembers } from '@/services/notification.service';
 
 /**
  * GET /api/trips/[tripId] - Get trip details
@@ -116,6 +117,24 @@ export async function PUT(
 
     if (error) {
       return serverErrorResponse(error);
+    }
+
+    if (trip) {
+      const { error: notificationError } = await notifyTripMembers(
+        tripId,
+        {
+          type: 'trip_updated',
+          title: 'Trip details updated',
+          message: `${trip.title} was updated by a trip owner.`,
+          trip_id: tripId,
+          data: { updatedFields: Object.keys(updateData) },
+        },
+        { excludeUserId: auth.user!.userId }
+      );
+
+      if (notificationError) {
+        console.warn('Trip updated but notification failed:', notificationError);
+      }
     }
 
     return NextResponse.json({ trip }, { status: 200 });

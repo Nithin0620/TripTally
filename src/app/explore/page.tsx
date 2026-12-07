@@ -1,174 +1,260 @@
 'use client';
 
-import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Compass,
+  Loader2,
+  MapPin,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import CategorySection from '@/components/explore/CategorySection';
 import PlaceCard from '@/components/explore/PlaceCard';
-import { ExploreCategory, Place, PlacesApiResponse, SearchApiResponse } from '@/types';
-import { useEffect, useState } from 'react';
-import { Search, Loader2, Sparkles, Compass, MapPin, ArrowRight } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
+import LoadingState from '@/components/ui/LoadingState';
 import Skeleton from '@/components/ui/Skeleton';
+import { ExploreCategory, Place, PlacesApiResponse, SearchApiResponse } from '@/types';
 
 export default function ExplorePage() {
   const [categories, setCategories] = useState<ExploreCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState('');
+  const [reloadToken, setReloadToken] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState('');
+  const [searchError, setSearchError] = useState('');
   const [searchSource, setSearchSource] = useState<'database' | 'ai' | null>(null);
+  const [searched, setSearched] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadCategories = async () => {
+      setLoading(true);
+      setCategoriesError('');
+
       try {
         const response = await fetch('/api/explore/categories');
         if (!response.ok) throw new Error('Failed to fetch categories');
-        const data = await response.json();
-        setCategories(data);
+        const data = (await response.json()) as ExploreCategory[];
+        if (!cancelled) setCategories(data);
       } catch (error) {
         console.error('Failed to load categories:', error);
+        if (!cancelled) {
+          setCategoriesError(
+            'We could not load the destination atlas right now. Check your connection and try again.'
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    loadCategories();
-  }, []);
+    void loadCategories();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadToken]);
 
   const handleSearch = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const trimmedQuery = searchQuery.trim();
+    setSearchError('');
+    setSearched(true);
+
     if (trimmedQuery.length < 2) {
       setSearchResults([]);
-      setSearchMessage('Please enter at least 2 characters.');
+      setSearchSource(null);
+      setSearchMessage('');
+      setSearchError('Please enter at least 2 characters to search.');
       return;
     }
 
     setSearchLoading(true);
     setSearchMessage('');
+    setSearchResults([]);
+    setSearchSource(null);
 
     try {
       const response = await fetch(`/api/explore/search?q=${encodeURIComponent(trimmedQuery)}`);
       const data = (await response.json()) as SearchApiResponse;
 
       if (!response.ok || !data.success) {
-        setSearchResults([]);
-        setSearchSource(null);
-        setSearchMessage(data.error || 'Search failed. Please try again.');
+        setSearchError(data.error || 'Search failed. Please try again.');
         return;
       }
 
       setSearchResults(data.data || []);
       setSearchSource(data.source || null);
-      setSearchMessage(data.message || (data.data?.length ? 'Search complete.' : 'No places found.'));
+      setSearchMessage(
+        data.message || (data.data?.length ? 'Search complete.' : 'No places found.')
+      );
     } catch (error) {
       console.error('Search failed:', error);
-      setSearchResults([]);
-      setSearchSource(null);
-      setSearchMessage('Search failed. Please try again.');
+      setSearchError('Search failed. Please try again.');
     } finally {
       setSearchLoading(false);
     }
   };
 
+  const clearSearch = () => {
+    setSearchQuery('');
+    setSearchResults([]);
+    setSearchMessage('');
+    setSearchError('');
+    setSearchSource(null);
+    setSearched(false);
+  };
+
   return (
-    <main className="min-h-screen pt-28 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      
-      {/* Editorial Hero Header */}
-      <div className="pb-10 border-b border-slate-200/80 mb-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <main className="mx-auto min-h-screen max-w-7xl px-4 pb-20 pt-28 sm:px-6 lg:px-8">
+      <section className="mb-10 border-b border-brand-ink/10 pb-10">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3.5 py-1 text-xs font-bold text-blue-700 mb-3">
-              <Compass className="h-3.5 w-3.5 text-blue-600" />
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-brand-orange/25 bg-brand-orange/10 px-3.5 py-1 text-xs font-bold text-brand-accent-hover">
+              <Compass className="h-3.5 w-3.5" />
               <span>Curated Destination Atlas</span>
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight leading-tight">
+            <h1 className="font-serif-display text-3xl leading-tight text-brand-ink tracking-tight sm:text-5xl">
               Explore Extraordinary Places
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 mt-2">
-              From alpine mountain passes to secluded coastal retreats. Discover handpicked destinations with AI-generated travel guides.
+            <p className="mt-3 text-sm leading-relaxed text-brand-muted sm:text-base">
+              From alpine mountain passes to secluded coastal retreats. Discover handpicked
+              destinations with AI-generated travel guides.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button variant="secondary" href="/map" className="text-xs py-2.5 px-4 gap-1.5 border-slate-200">
-              <MapPin className="h-4 w-4 text-blue-600" />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="secondary"
+              href="/map"
+              className="gap-1.5 px-4 py-2.5 text-xs"
+            >
+              <MapPin className="h-4 w-4 text-brand-orange" />
               <span>Explore Map</span>
             </Button>
-            <Button variant="primary" href="/ai-planner" className="text-xs py-2.5 px-4 gap-1.5">
-              <Sparkles className="h-4 w-4 text-amber-300" />
+            <Button variant="primary" href="/ai-planner" className="gap-1.5 px-4 py-2.5 text-xs">
+              <Sparkles className="h-4 w-4 text-brand-star" />
               <span>Plan Trip with AI</span>
             </Button>
           </div>
         </div>
 
-        {/* Search Input Bar */}
         <div className="mt-8">
-          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
+          <form onSubmit={handleSearch} className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-light" />
               <input
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search any destination worldwide (e.g., Zermatt, Kyoto, Amalfi)..."
-                className="w-full rounded-2xl border border-slate-200 bg-white pl-11 pr-4 py-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition shadow-sm"
+                className="w-full rounded-2xl border border-brand-ink/12 bg-white py-3 pl-11 pr-4 text-sm font-medium text-brand-ink shadow-neu-sm transition placeholder:text-brand-light focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20"
               />
             </div>
-            <button
+            <Button
               type="submit"
+              variant="primary"
               disabled={searchLoading}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-6 py-3 text-xs font-bold text-white hover:bg-blue-600 disabled:opacity-60 transition shadow-sm shrink-0"
+              className="shrink-0 gap-2 rounded-2xl px-6 py-3 text-xs"
             >
-              {searchLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              {searchLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Search className="h-4 w-4" />
+              )}
               <span>{searchLoading ? 'Searching...' : 'Search Atlas'}</span>
-            </button>
+            </Button>
           </form>
 
-          {searchMessage && (
-            <p className="mt-3 text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-              {searchSource === 'ai' && <span className="text-amber-600 font-bold">⚡ AI Generated Result:</span>}
+          {searchError && (
+            <div
+              role="alert"
+              className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{searchError}</span>
+            </div>
+          )}
+
+          {searchMessage && searchResults.length > 0 && (
+            <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-brand-muted">
+              {searchSource === 'ai' && (
+                <span className="inline-flex items-center gap-1 font-bold text-brand-accent-hover">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  AI generated result:
+                </span>
+              )}
               <span>{searchMessage}</span>
             </p>
           )}
 
-          {/* Search Results Display */}
           {searchResults.length > 0 && (
-            <div className="mt-6 pt-6 border-t border-slate-100">
-              <h3 className="text-sm font-bold text-slate-900 mb-4">Search Results ({searchResults.length})</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="mt-6 border-t border-brand-ink/8 pt-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-brand-ink">
+                  Search Results ({searchResults.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="text-xs font-semibold text-brand-muted transition-colors hover:text-brand-ink"
+                >
+                  Clear search
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 {searchResults.map((place) => (
                   <PlaceCard key={place.id} place={place} isAI={searchSource === 'ai'} />
                 ))}
               </div>
             </div>
           )}
-        </div>
-      </div>
 
-      {/* Destination Categories Stream */}
+          {searched && !searchLoading && !searchError && searchResults.length === 0 && (
+            <EmptyState
+              className="mt-6"
+              icon={<Search className="h-6 w-6 text-brand-orange" />}
+              title="No destinations found"
+              description="Try a broader destination name, or explore the curated collections below."
+              actionLabel="Clear search"
+              onAction={clearSearch}
+            />
+          )}
+        </div>
+      </section>
+
       {loading ? (
         <div className="space-y-12">
-          {[1, 2].map((n) => (
-            <div key={n} className="space-y-4">
-              <Skeleton className="h-8 w-48" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {[1, 2, 3, 4].map((c) => (
-                  <Skeleton key={c} className="h-64 rounded-2xl" />
-                ))}
-              </div>
+          {[1, 2].map((section) => (
+            <div key={section} className="space-y-5">
+              <Skeleton className="h-9 w-48" />
+              <LoadingState variant="cards" count={4} />
             </div>
           ))}
         </div>
+      ) : categoriesError ? (
+        <ErrorState
+          title="Destination atlas unavailable"
+          message={categoriesError}
+          onRetry={() => setReloadToken((token) => token + 1)}
+        />
       ) : categories.length === 0 ? (
-        <div className="text-center py-20 rounded-3xl border border-dashed border-slate-200 bg-white/60 p-12">
-          <Compass className="h-10 w-10 text-slate-400 mx-auto mb-3" />
-          <h2 className="text-lg font-bold text-slate-900 mb-1">Destinations Loading</h2>
-          <p className="text-xs text-slate-500 mb-6">Explore our interactive globe or search destinations directly.</p>
-          <Button variant="primary" href="/map" className="text-xs py-2 px-5">
-            Open Map Explorer
-          </Button>
-        </div>
+        <EmptyState
+          title="No destinations available yet"
+          description="Explore the interactive map or search for a destination directly while we add more curated places."
+          actionLabel="Open Map Explorer"
+          actionHref="/map"
+          secondaryActionLabel="Plan with AI"
+          secondaryActionHref="/ai-planner"
+        />
       ) : (
         <div className="space-y-12">
           {categories.map((categoryData) => (
@@ -200,30 +286,30 @@ export default function ExplorePage() {
         </div>
       )}
 
-      {/* Bottom Editorial Callout */}
-      <div className="mt-20 rounded-3xl border border-slate-200/90 bg-white/90 p-8 sm:p-12 shadow-xl backdrop-blur-md flex flex-col md:flex-row items-center justify-between gap-8">
+      <section className="mt-20 flex flex-col items-center justify-between gap-8 rounded-3xl border border-brand-ink/10 bg-white/90 p-8 shadow-warm-bar backdrop-blur-md md:flex-row sm:p-12">
         <div className="max-w-xl">
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-600 block mb-2">
+          <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-brand-accent-hover">
             Personalized Travel Generation
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-serif-display text-2xl text-brand-ink tracking-tight sm:text-3xl">
             Ready to turn inspiration into an itinerary?
           </h2>
-          <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-            Our AI planner takes your chosen destination, budget, and travel dates to generate an optimized route with real-time expense calculations.
+          <p className="mt-2 text-sm leading-relaxed text-brand-muted">
+            Our AI planner takes your chosen destination, budget, and travel dates to generate an
+            optimized route with real-time expense calculations.
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
-          <Button variant="primary" href="/ai-planner" className="text-xs py-3 px-6 gap-2">
-            <Sparkles className="h-4 w-4 text-amber-300" />
+        <div className="flex w-full shrink-0 flex-col gap-3 sm:flex-row md:w-auto">
+          <Button variant="primary" href="/ai-planner" className="gap-2 px-6 py-3 text-xs">
+            <Sparkles className="h-4 w-4 text-brand-star" />
             <span>Generate Itinerary</span>
           </Button>
-          <Button variant="secondary" href="/dashboard" className="text-xs py-3 px-6">
-            Go to My Trips
+          <Button variant="secondary" href="/dashboard" className="px-6 py-3 text-xs">
+            <span>Go to My Trips</span>
+            <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
           </Button>
         </div>
-      </div>
-
+      </section>
     </main>
   );
 }

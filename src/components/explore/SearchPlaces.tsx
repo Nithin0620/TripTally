@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Loader2, AlertCircle } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Database, Loader2, Search, Sparkles } from 'lucide-react';
+import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
 import { Place, SearchApiResponse } from '@/types';
 import PlaceCard from './PlaceCard';
 
@@ -19,17 +21,18 @@ export default function SearchPlaces({ onSearchResults }: SearchPlacesProps) {
   const [error, setError] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSearch = async (event: React.FormEvent) => {
+    event.preventDefault();
 
     const trimmedQuery = query.trim();
+
     if (!trimmedQuery) {
-      setError('Please enter a search query');
+      setError('Please enter a search query.');
       return;
     }
 
     if (trimmedQuery.length < 2) {
-      setError('Search query must be at least 2 characters');
+      setError('Search query must be at least 2 characters.');
       return;
     }
 
@@ -66,10 +69,11 @@ export default function SearchPlaces({ onSearchResults }: SearchPlacesProps) {
           onSearchResults(data.data || []);
         }
       }
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred';
+    } catch (searchError) {
+      const errorMessage =
+        searchError instanceof Error ? searchError.message : 'An unexpected error occurred';
       setError(errorMessage);
-      console.error('[SearchPlaces] Error:', err);
+      console.error('[SearchPlaces] Error:', searchError);
     } finally {
       setIsSearching(false);
     }
@@ -85,51 +89,50 @@ export default function SearchPlaces({ onSearchResults }: SearchPlacesProps) {
   };
 
   return (
-    <section className="py-1 md:py-2 bg-gradient-to-br from-white via-blue-50/30 to-slate-50">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Search Header */}
+    <section className="bg-gradient-to-br from-white via-brand-bg-soft to-brand-bg py-8 md:py-10">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="mb-8"
+          className="mb-6"
         >
-          <h2 className="text-3xl md:text-4xl font-bold text-[#0F172A] mb-2">
-            🔍 Discover Your Next Adventure
+          <h2 className="mb-2 font-serif-display text-3xl text-brand-ink md:text-4xl">
+            Discover Your Next Adventure
           </h2>
-          <p className="text-[#475569]">
-            Search for any place in India. If not found, we'll generate detailed information for you.
+          <p className="text-sm text-brand-muted">
+            Search for any place in India. If it is not in the atlas yet, our AI can generate a
+            detailed guide for you.
           </p>
         </motion.div>
 
-        {/* Search Form */}
         <motion.form
           onSubmit={handleSearch}
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="mb-8"
+          className="mb-6"
         >
           <div className="relative">
-            <div className="absolute left-4 top-1/2 transform -translate-y-1/2">
-              <Search size={20} className="text-slate-400" />
+            <div className="absolute left-4 top-1/2 -translate-y-1/2">
+              <Search className="h-5 w-5 text-brand-light" />
             </div>
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(event) => setQuery(event.target.value)}
               placeholder="Search attractions, cities, places..."
               disabled={isSearching}
-              className="w-full pl-12 pr-4 py-3 md:py-4 neu-input rounded-full focus:outline-none focus:border-[#3B82F6] transition-colors duration-300 text-[#0F172A] placeholder-slate-400 disabled:opacity-50"
+              className="w-full rounded-full border border-brand-ink/12 bg-white py-3.5 pl-12 pr-28 text-sm font-medium text-brand-ink shadow-neu-sm transition placeholder:text-brand-light focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20 disabled:opacity-50 md:py-4"
             />
             <button
               type="submit"
               disabled={isSearching}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-[#0F172A] hover:bg-[#1E293B] text-white px-6 py-2 rounded-full font-semibold transition-all duration-300 disabled:opacity-50 flex items-center gap-2"
+              className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-2 rounded-full bg-brand-ink px-5 py-2 text-sm font-semibold text-white transition-all duration-300 hover:bg-brand-ink/90 disabled:opacity-50"
             >
               {isSearching ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   <span className="hidden sm:inline">Searching...</span>
                 </>
               ) : (
@@ -139,38 +142,43 @@ export default function SearchPlaces({ onSearchResults }: SearchPlacesProps) {
           </div>
         </motion.form>
 
-        {/* Error Message */}
         <AnimatePresence>
           {error && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3"
+              className="mb-6"
             >
-              <AlertCircle size={20} className="text-red-600 flex-shrink-0 mt-0.5" />
-              <p className="text-red-700">{error}</p>
+              <ErrorState
+                title="Search failed"
+                message={error}
+                actionLabel="Browse atlas"
+                actionHref="/explore"
+                className="p-5"
+              />
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Success Message */}
         <AnimatePresence>
           {message && !error && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg"
+              className="mb-6 flex items-start gap-2.5 rounded-xl border border-brand-orange/25 bg-brand-orange/10 p-3.5"
             >
-              <p className="text-blue-700 font-medium flex items-center gap-2">
-                {source === 'ai' ? '🤖' : '💾'} {message}
-              </p>
+              {source === 'ai' ? (
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent-hover" />
+              ) : (
+                <Database className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent-hover" />
+              )}
+              <p className="text-sm font-medium text-brand-ink">{message}</p>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Search Results */}
         <AnimatePresence>
           {hasSearched && results.length > 0 && (
             <motion.div
@@ -180,29 +188,25 @@ export default function SearchPlaces({ onSearchResults }: SearchPlacesProps) {
               transition={{ duration: 0.6 }}
               className="mb-8"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-2xl font-bold text-[#0F172A]">
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <h3 className="text-xl font-bold text-brand-ink">
                   {results.length} Result{results.length !== 1 ? 's' : ''} Found
                 </h3>
                 <button
+                  type="button"
                   onClick={handleClear}
-                  className="text-sm text-slate-400 hover:text-[#0F172A] font-medium transition-colors"
+                  className="text-sm font-medium text-brand-muted transition-colors hover:text-brand-ink"
                 >
-                  Clear Search ✕
+                  Clear search
                 </button>
               </div>
 
-              {/* Results Grid */}
               <motion.div
-                className="grid grid-cols-1 md:grid-cols-2 gap-6"
+                className="grid grid-cols-1 gap-6 sm:grid-cols-2"
                 initial="hidden"
                 animate="visible"
                 variants={{
-                  visible: {
-                    transition: {
-                      staggerChildren: 0.1,
-                    },
-                  },
+                  visible: { transition: { staggerChildren: 0.1 } },
                   hidden: {},
                 }}
               >
@@ -217,8 +221,9 @@ export default function SearchPlaces({ onSearchResults }: SearchPlacesProps) {
                   >
                     <div className="relative">
                       {source === 'ai' && idx === 0 && (
-                        <div className="absolute -top-2 -right-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1 rounded-full text-xs font-semibold z-10">
-                          ✨ AI Generated
+                        <div className="absolute -right-2 -top-2 z-10 inline-flex items-center gap-1 rounded-full bg-brand-star px-3 py-1 text-xs font-semibold text-brand-ink shadow-neu-sm">
+                          <Sparkles className="h-3 w-3" />
+                          AI Generated
                         </div>
                       )}
                       <PlaceCard place={place} isAI={source === 'ai'} />
@@ -230,41 +235,33 @@ export default function SearchPlaces({ onSearchResults }: SearchPlacesProps) {
           )}
         </AnimatePresence>
 
-        {/* No Results */}
         <AnimatePresence>
           {hasSearched && results.length === 0 && !error && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
-              className="text-center py-12"
+              className="mb-8"
             >
-              <div className="text-5xl mb-4">🌍</div>
-              <h3 className="text-2xl font-bold text-[#0F172A] mb-2">No Places Found</h3>
-              <p className="text-[#475569] mb-6">
-                No places are available for your search. Try a different query.
-              </p>
-              <button
-                onClick={handleClear}
-                className="px-6 py-3 bg-[#0F172A] hover:bg-[#1E293B] text-white rounded-full font-semibold transition-colors"
-              >
-                Start Over
-              </button>
+              <EmptyState
+                icon={<Search className="h-6 w-6 text-brand-orange" />}
+                title="No places found"
+                description="No places are available for your search. Try a different query or clear the search."
+                actionLabel="Start over"
+                onAction={handleClear}
+              />
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Initial State */}
         {!hasSearched && results.length === 0 && !error && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-center py-12 text-slate-400"
-          >
-            <div className="text-4xl mb-3">📍</div>
-            <p>Enter a location name to search for travel destinations</p>
-          </motion.div>
+          <EmptyState
+            icon={<Search className="h-6 w-6 text-brand-orange" />}
+            title="Search the atlas"
+            description="Enter a location name to search for travel destinations."
+            actionLabel="Browse curated places"
+            actionHref="/explore"
+          />
         )}
       </div>
     </section>

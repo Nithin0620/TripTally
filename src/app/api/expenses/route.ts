@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUser, badRequestResponse, serverErrorResponse } from '@/middleware/auth';
 import { checkTripEditAccess, checkTripViewAccess } from '@/middleware/role';
 import { forbiddenResponse } from '@/middleware/auth';
+import { supabaseAdmin } from '@/lib/supabase';
+import { notifyTripMembers } from '@/services/notification.service';
+import { formatAmount } from '@/utils/currency';
 import {
   createExpenseWithSplit,
   getTripExpenses,
@@ -136,6 +139,39 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       return NextResponse.json({ error }, { status: 400 });
+    }
+
+    const expense = data?.expense;
+    if (expense) {
+      const { data: tripMeta } = await supabaseAdmin
+        .from('trips')
+        .select('title')
+        .eq('id', trip_id)
+        .single();
+
+      const amountLabel = formatAmount(
+        Number(expense.amount),
+        expense.currency || 'INR'
+      );
+      const { error: notificationError } = await notifyTripMembers(
+        trip_id,
+        {
+          type: 'expense_added',
+          title: 'New expense added',
+          message: `${expense.title || title} — ${amountLabel} was added to ${tripMeta?.title || 'your trip'}.`,
+          trip_id,
+          data: {
+            expenseId: expense.id,
+            amount: Number(expense.amount),
+            currency: expense.currency || 'INR',
+          },
+        },
+        { excludeUserId: auth.user!.userId }
+      );
+
+      if (notificationError) {
+        console.warn('Expense created but notification failed:', notificationError);
+      }
     }
 
     return NextResponse.json({ data }, { status: 201 });

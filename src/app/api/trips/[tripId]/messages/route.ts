@@ -9,6 +9,7 @@ import {
 } from "@/middleware/auth";
 import { checkTripViewAccess } from "@/middleware/role";
 import { ChatMessage, UserContext } from "@/types";
+import { createNotification } from "@/services/notification.service";
 
 const MESSAGE_SELECT = "id, trip_id, user_id, content, created_at, users(id, name, profile_image)";
 
@@ -76,6 +77,73 @@ export async function GET(
   }
 }
 
+async function notifyMentions(
+  tripId: string,
+  senderId: string,
+  content: string,
+  messageId: string
+) {
+  try {
+    const [{ data: members }, { data: trip }, { data: sender }] = await Promise.all([
+      supabaseAdmin
+        .from("trip_members")
+        .select("user_id, users(id, name, email)")
+        .eq("trip_id", tripId),
+      supabaseAdmin.from("trips").select("title").eq("id", tripId).single(),
+      supabaseAdmin.from("users").select("name, email").eq("id", senderId).single(),
+    ]);
+
+    if (!members?.length) return;
+
+    const senderName = sender?.name || sender?.email || "A trip member";
+    const tripTitle = trip?.title || "your trip";
+    const lowerContent = content.toLowerCase();
+    const excerpt = content.length > 120 ? `${content.slice(0, 117)}...` : content;
+    const mentionedUserIds = new Set<string>();
+
+    for (const member of members) {
+      if (member.user_id === senderId) continue;
+
+      const relatedUser = Array.isArray(member.users) ? member.users[0] : member.users;
+      const user = relatedUser as { name?: string; email?: string } | null;
+      if (!user) continue;
+
+      const tokens = new Set(
+        [
+          user.name,
+          user.email,
+          user.email?.split("@")[0],
+          user.name?.split(" ")[0],
+        ]
+          .filter((token): token is string => Boolean(token && token.trim()))
+          .map((token) => token.trim().toLowerCase())
+      );
+
+      const isMentioned = Array.from(tokens).some((token) => {
+        const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`@${escaped}(?=\\s|[.,!?]|$)`, "i").test(lowerContent);
+      });
+
+      if (isMentioned && !mentionedUserIds.has(member.user_id)) {
+        mentionedUserIds.add(member.user_id);
+        const { error: notificationError } = await createNotification(member.user_id, {
+          type: "chat_mention",
+          title: "You were mentioned in trip chat",
+          message: `${senderName} mentioned you in ${tripTitle}: "${excerpt}"`,
+          trip_id: tripId,
+          data: { messageId },
+        });
+
+        if (notificationError) {
+          console.warn("Chat mention notification failed:", notificationError);
+        }
+      }
+    }
+  } catch (mentionError) {
+    console.warn("Failed to process chat mentions:", mentionError);
+  }
+}
+
 export async function POST(
   request: NextRequest,
   context: { params: { tripId: string } }
@@ -103,6 +171,8 @@ export async function POST(
       .single();
 
     if (error) return serverErrorResponse(error.message);
+
+    void notifyMentions(tripId, access.user.userId, content, data.id);
 
     return NextResponse.json({ message: normalizeMessage(data) });
   } catch {

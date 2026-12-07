@@ -1,15 +1,15 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { tripsApi } from "@/lib/api/trips";
-import { activitiesApi } from "@/lib/api/activities";
-import { Trip } from "@/types";
-import { modalBackdrop, modalContent } from "@/lib/animations";
-import Button from "@/components/ui/Button";
-import NeuInput from "@/components/ui/NeuInput";
-import { Calendar, MapPin, Plus, CheckCircle2, X, Compass, ExternalLink } from "lucide-react";
-import Link from "next/link";
+import { useCallback, useEffect, useState } from 'react';
+import { Calendar, MapPin, Plus } from 'lucide-react';
+import { activitiesApi } from '@/lib/api/activities';
+import { tripsApi } from '@/lib/api/trips';
+import { Trip } from '@/types';
+import Button from '@/components/ui/Button';
+import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
+import LoadingState from '@/components/ui/LoadingState';
+import Modal from '@/components/ui/Modal';
 
 interface AddToTripModalProps {
   isOpen: boolean;
@@ -17,7 +17,7 @@ interface AddToTripModalProps {
   placeName: string;
   location?: string;
   description?: string;
-  showToast: (message: string, type: "success" | "error" | "info") => void;
+  showToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
 export default function AddToTripModal({
@@ -29,56 +29,70 @@ export default function AddToTripModal({
   showToast,
 }: AddToTripModalProps) {
   const [trips, setTrips] = useState<Trip[]>([]);
-  const [selectedTripId, setSelectedTripId] = useState("");
-  const [date, setDate] = useState("");
-  const [notes, setNotes] = useState(description || "");
+  const [selectedTripId, setSelectedTripId] = useState('');
+  const [date, setDate] = useState('');
+  const [notes, setNotes] = useState(description || '');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      loadTrips();
-    }
-  }, [isOpen]);
-
-  const loadTrips = async () => {
+  const loadTrips = useCallback(async () => {
     setLoading(true);
-    const res = await tripsApi.getTrips();
-    if (res.data?.trips && res.data.trips.length > 0) {
-      setTrips(res.data.trips);
-      const firstTrip = res.data.trips[0];
+    setLoadError('');
+    setTrips([]);
+
+    const response = await tripsApi.getTrips();
+
+    if (response.error) {
+      setLoadError(response.error);
+      setLoading(false);
+      return;
+    }
+
+    const loadedTrips = response.data?.trips || [];
+    setTrips(loadedTrips);
+
+    if (loadedTrips.length > 0) {
+      const firstTrip = loadedTrips[0];
       setSelectedTripId(firstTrip.id);
       setDate(firstTrip.start_date);
     }
+
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      void loadTrips();
+    }
+  }, [isOpen, loadTrips]);
 
   const handleTripChange = (tripId: string) => {
     setSelectedTripId(tripId);
-    const found = trips.find((t) => t.id === tripId);
+    const found = trips.find((trip) => trip.id === tripId);
     if (found) {
       setDate(found.start_date);
     }
   };
 
-  const selectedTrip = trips.find((t) => t.id === selectedTripId);
+  const selectedTrip = trips.find((trip) => trip.id === selectedTripId);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
 
     if (!selectedTripId) {
-      showToast("Please select a trip", "error");
+      showToast('Please select a trip', 'error');
       return;
     }
 
     if (!date) {
-      showToast("Please select a date", "error");
+      showToast('Please select a date', 'error');
       return;
     }
 
     try {
       setSubmitting(true);
-      const res = await activitiesApi.createActivity({
+      const response = await activitiesApi.createActivity({
         trip_id: selectedTripId,
         title: placeName,
         activity_date: date,
@@ -86,162 +100,128 @@ export default function AddToTripModal({
         notes: notes ? notes.trim() : undefined,
       });
 
-      if (res.error) {
-        showToast(res.error, "error");
+      if (response.error) {
+        showToast(response.error, 'error');
       } else {
-        showToast(`Added ${placeName} to ${selectedTrip?.title || "your trip"}!`, "success");
+        showToast(`Added ${placeName} to ${selectedTrip?.title || 'your trip'}!`, 'success');
         onClose();
       }
     } catch {
-      showToast("Failed to add place to trip", "error");
+      showToast('Failed to add place to trip', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        {/* Backdrop */}
-        <motion.div
-          variants={modalBackdrop}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
-          onClick={onClose}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Add to Itinerary"
+      subtitle={`Schedule ${placeName} into a trip`}
+      size="sm"
+    >
+      {loading ? (
+        <LoadingState variant="inline" text="Loading your trips..." />
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load your trips"
+          message={loadError}
+          onRetry={() => void loadTrips()}
+          className="border-0 bg-transparent p-4 shadow-none"
         />
-
-        {/* Modal Window */}
-        <motion.div
-          variants={modalContent}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="relative w-full max-w-md rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-2xl backdrop-blur-xl z-10"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-                <Compass className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Add to Itinerary</h3>
-                <p className="text-xs text-slate-500 truncate max-w-[240px]">
-                  Schedule {placeName} into a trip
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+      ) : trips.length === 0 ? (
+        <EmptyState
+          icon={<Calendar className="h-6 w-6 text-brand-orange" />}
+          title="No active trips found"
+          description="Create a trip first from your dashboard before adding individual activities."
+          actionLabel="Go to Dashboard"
+          actionHref="/dashboard"
+          className="border-0 bg-transparent p-4 shadow-none"
+        />
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label
+              htmlFor="add-to-trip-select"
+              className="mb-1.5 block text-xs font-semibold text-brand-ink"
             >
-              <X className="h-4 w-4" />
-            </button>
+              Select Trip
+            </label>
+            <select
+              id="add-to-trip-select"
+              value={selectedTripId}
+              onChange={(event) => handleTripChange(event.target.value)}
+              className="w-full rounded-xl border border-brand-ink/12 bg-brand-bg-soft/60 p-2.5 text-sm font-medium text-brand-ink transition focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20"
+            >
+              {trips.map((trip) => (
+                <option key={trip.id} value={trip.id}>
+                  {trip.title} ({new Date(trip.start_date).toLocaleDateString()})
+                </option>
+              ))}
+            </select>
           </div>
 
-          {loading ? (
-            <div className="py-12 text-center text-xs text-slate-500 animate-pulse">
-              Loading your trips...
+          <div>
+            <label
+              htmlFor="add-to-trip-date"
+              className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-brand-ink"
+            >
+              <Calendar className="h-3.5 w-3.5 text-brand-light" />
+              <span>Activity Date</span>
+            </label>
+            <input
+              id="add-to-trip-date"
+              type="date"
+              value={date}
+              min={selectedTrip?.start_date}
+              max={selectedTrip?.end_date}
+              onChange={(event) => setDate(event.target.value)}
+              required
+              className="w-full rounded-xl border border-brand-ink/12 bg-brand-bg-soft/60 p-2.5 text-sm font-medium text-brand-ink transition focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20"
+            />
+          </div>
+
+          {location && (
+            <div>
+              <p className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-brand-ink">
+                <MapPin className="h-3.5 w-3.5 text-brand-light" />
+                <span>Location</span>
+              </p>
+              <p className="rounded-xl border border-brand-ink/10 bg-brand-bg-soft/60 p-2.5 text-sm text-brand-muted">
+                {location}
+              </p>
             </div>
-          ) : trips.length === 0 ? (
-            <div className="py-8 text-center space-y-3">
-              <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
-                <Calendar className="h-5 w-5" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900">No active trips found</h4>
-                <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-                  Create a trip first from your dashboard before adding individual activities.
-                </p>
-              </div>
-              <div className="pt-2">
-                <Button variant="primary" href="/dashboard" className="text-xs py-2 px-4 gap-1.5">
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Go to Dashboard</span>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Trip Selector */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Select Trip
-                </label>
-                <select
-                  value={selectedTripId}
-                  onChange={(e) => handleTripChange(e.target.value)}
-                  className="w-full text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {trips.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title} ({new Date(t.start_date).toLocaleDateString()})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Date within trip bounds */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Activity Date</span>
-                </label>
-                <input
-                  type="date"
-                  value={date}
-                  min={selectedTrip?.start_date}
-                  max={selectedTrip?.end_date}
-                  onChange={(e) => setDate(e.target.value)}
-                  required
-                  className="w-full text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              {/* Location */}
-              {location && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                    <span>Location</span>
-                  </label>
-                  <p className="text-xs text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-200/80">
-                    {location}
-                  </p>
-                </div>
-              )}
-
-              {/* Notes */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Notes (Optional)
-                </label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Add notes for this place..."
-                  rows={2}
-                  className="w-full text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                />
-              </div>
-
-              {/* Actions */}
-              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" disabled={submitting}>
-                  {submitting ? "Adding..." : "Add to Itinerary"}
-                </Button>
-              </div>
-            </form>
           )}
-        </motion.div>
-      </div>
-    </AnimatePresence>
+
+          <div>
+            <label
+              htmlFor="add-to-trip-notes"
+              className="mb-1.5 block text-xs font-semibold text-brand-ink"
+            >
+              Notes (Optional)
+            </label>
+            <textarea
+              id="add-to-trip-notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Add notes for this place..."
+              rows={3}
+              className="w-full resize-none rounded-xl border border-brand-ink/12 bg-brand-bg-soft/60 p-2.5 text-sm font-medium text-brand-ink transition placeholder:text-brand-light focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2.5 border-t border-brand-ink/8 pt-4">
+            <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={submitting} className="gap-1.5">
+              {!submitting && <Plus className="h-4 w-4" />}
+              {submitting ? 'Adding...' : 'Add to Itinerary'}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Modal>
   );
 }

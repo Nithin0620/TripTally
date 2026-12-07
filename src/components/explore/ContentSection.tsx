@@ -1,8 +1,4 @@
-/**
- * ContentSection Component
- * Alternating image/text layout for premium explore pages
- * Supports fade-in animations on scroll
- */
+import { ArrowRight } from 'lucide-react';
 
 interface ContentSectionProps {
   title: string;
@@ -23,58 +19,40 @@ export default function ContentSection({
 
   return (
     <section
-      className="py-16 md:py-24 animate-fadeIn"
+      className="animate-fadeIn py-10 md:py-16"
       style={{ animationDelay: `${index * 0.1}s` }}
     >
       <div
         className={`flex flex-col ${
           isLeft ? 'md:flex-row' : 'md:flex-row-reverse'
-        } gap-10 items-center`}
+        } items-center gap-8 md:gap-12`}
       >
-        {/* Image */}
         <div
-          className="w-full md:w-1/2 animate-slideInLeft"
+          className="w-full animate-slideInLeft md:w-1/2"
           style={{ animationDelay: `${index * 0.1}s` }}
         >
           <img
             src={imageUrl}
             alt={title}
-            className="w-full h-96 object-cover rounded-3xl shadow-lg neu-glass hover:scale-105 transition-transform duration-300"
+            className="h-72 w-full rounded-3xl object-cover shadow-neu-lg transition-transform duration-300 hover:scale-[1.02] sm:h-96"
             loading="lazy"
           />
         </div>
 
-        {/* Text */}
         <div
-          className="w-full md:w-1/2 animate-slideInRight"
+          className="w-full animate-slideInRight md:w-1/2"
           style={{ animationDelay: `${(index + 1) * 0.1}s` }}
         >
-          <h2 className="text-4xl md:text-5xl font-bold text-[#0F172A] mb-6">
-            {title}
-          </h2>
-          <p className="text-[#64748B] text-lg leading-relaxed mb-6">
-            {content}
-          </p>
+          <h2 className="mb-4 font-serif-display text-3xl text-brand-ink md:text-4xl">{title}</h2>
+          <p className="mb-6 text-base leading-relaxed text-brand-muted md:text-lg">{content}</p>
           <a
             href={`https://www.google.com/search?q=${encodeURIComponent(title)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-[#3B82F6] font-semibold hover:gap-3 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-brand-accent-hover transition-all hover:gap-3 hover:text-brand-ink"
           >
             <span>Learn more</span>
-            <svg
-              className="w-5 h-5 transition-transform"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
+            <ArrowRight className="h-4 w-4" />
           </a>
         </div>
       </div>

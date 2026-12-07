@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePathname, useRouter } from "next/navigation";
 import MobileMenu from "@/components/MobileMenu";
+import BrandLogo from "@/components/BrandLogo";
 import NotificationCenter from "@/components/notifications/NotificationCenter";
 import { ChevronDown, Globe, LogOut, Menu, User as UserIcon } from "lucide-react";
 
@@ -63,9 +64,10 @@ export default function Navbar() {
         <div className="flex items-center">
           <Link
             href="/"
-            className="text-[26px] font-light tracking-[-0.02em] transition-opacity hover:opacity-80"
+            className="transition-opacity hover:opacity-90"
+            aria-label="TripTally Home"
           >
-            TripTally
+            <BrandLogo tone={isSolid ? "dark" : "light"} size="md" />
           </Link>
 
           <span

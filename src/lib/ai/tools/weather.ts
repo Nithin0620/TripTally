@@ -57,7 +57,7 @@ async function fetchWeatherstack(
   const accessKey = process.env.WEATHER_STACK_API;
   if (!accessKey) return null;
 
-  const url = new URL('https://api.weatherstack.com/current');
+  const url = new URL('https://api.apilayer.net/weatherstack/current');
   url.searchParams.set('access_key', accessKey);
   url.searchParams.set('query', destination);
   const payload = (await fetchJson(url)) as {

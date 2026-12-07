@@ -94,16 +94,25 @@ export default function NotificationCenter({ className = "" }: NotificationCente
         return "⏰";
       case "member_joined":
         return "👋";
+      case "trip_updated":
+        return "🗺️";
+      case "chat_mention":
+        return "💬";
+      case "rating_received":
+        return "⭐";
       default:
         return "🔔";
     }
   };
 
   const getNotificationLink = (notification: Notification) => {
+    if (typeof notification.data?.url === "string") {
+      return notification.data.url;
+    }
     if (notification.trip_id) {
       return `/trips/${notification.trip_id}`;
     }
-    return "#";
+    return "/notifications";
   };
 
   return (

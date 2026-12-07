@@ -52,6 +52,100 @@ const SUGGESTION_ICONS = {
   general: Sparkles,
 };
 
+const TYPEWRITER_INTERVAL_MS = 16;
+const TYPEWRITER_TARGET_TICKS = 200;
+const TURNS_STORAGE_PREFIX = "trip-ai-assistant-turns:";
+
+function loadStoredTurns(storageKey: string): AssistantTurn[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.sessionStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as AssistantTurn[])
+      .filter((turn): turn is AssistantTurn => Boolean(turn) && typeof turn.id === "string")
+      .map((turn) =>
+        turn.pending
+          ? {
+              ...turn,
+              pending: false,
+              error: "The previous response was interrupted. Please ask again.",
+            }
+          : turn
+      );
+  } catch {
+    return [];
+  }
+}
+
+function TypewriterText({
+  text,
+  instant = false,
+  onReveal,
+  onDone,
+}: {
+  text: string;
+  instant?: boolean;
+  onReveal?: () => void;
+  onDone?: () => void;
+}) {
+  const [visible, setVisible] = useState("");
+  const [done, setDone] = useState(false);
+  const onRevealRef = useRef(onReveal);
+  const onDoneRef = useRef(onDone);
+
+  useEffect(() => {
+    onRevealRef.current = onReveal;
+  }, [onReveal]);
+
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  }, [onDone]);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (instant || prefersReduced) {
+      setVisible(text);
+      setDone(true);
+      onDoneRef.current?.();
+      return;
+    }
+
+    setVisible("");
+    setDone(false);
+    let index = 0;
+    const step = Math.max(1, Math.ceil(text.length / TYPEWRITER_TARGET_TICKS));
+    const timer = window.setInterval(() => {
+      index = Math.min(text.length, index + step);
+      setVisible(text.slice(0, index));
+      onRevealRef.current?.();
+      if (index >= text.length) {
+        window.clearInterval(timer);
+        setDone(true);
+        onDoneRef.current?.();
+      }
+    }, TYPEWRITER_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [text, instant]);
+
+  return (
+    <span>
+      <span aria-hidden="true">
+        {visible}
+        {!done ? (
+          <span className="ml-0.5 inline-block h-3 w-[2px] translate-y-[1px] animate-pulse rounded-full bg-brand-orange align-baseline" />
+        ) : null}
+      </span>
+      <span className="sr-only">{text}</span>
+    </span>
+  );
+}
+
 export default function TripAIAssistantDrawer({
   tripId,
   tripTitle,
@@ -62,11 +156,44 @@ export default function TripAIAssistantDrawer({
   onAddSuggestion,
   showToast,
 }: TripAIAssistantDrawerProps) {
+  const storageKey = `${TURNS_STORAGE_PREFIX}${tripId}`;
   const [draft, setDraft] = useState(initialQuestion || "");
-  const [turns, setTurns] = useState<AssistantTurn[]>([]);
+  const [turns, setTurns] = useState<AssistantTurn[]>(() => loadStoredTurns(storageKey));
+  const initialTurnIdsRef = useRef<Set<string>>(new Set(turns.map((turn) => turn.id)));
   const [sending, setSending] = useState(false);
+  const [revealedAnswers, setRevealedAnswers] = useState<Record<string, boolean>>(() => {
+    const revealed: Record<string, boolean> = {};
+    for (const turn of turns) {
+      if (turn.response) revealed[turn.id] = true;
+    }
+    return revealed;
+  });
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoAskedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(storageKey, JSON.stringify(turns));
+    } catch {
+      // Ignore storage quota or privacy-mode errors.
+    }
+  }, [storageKey, turns]);
+
+  const scrollToBottomIfNear = useCallback(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+    const distanceFromBottom = node.scrollHeight - node.scrollTop - node.clientHeight;
+    if (distanceFromBottom < 120) {
+      node.scrollTop = node.scrollHeight;
+    }
+  }, []);
+
+  const markAnswerRevealed = useCallback((turnId: string) => {
+    setRevealedAnswers((previous) =>
+      previous[turnId] ? previous : { ...previous, [turnId]: true }
+    );
+  }, []);
 
   const ask = useCallback(
     async (question: string) => {
@@ -210,81 +337,90 @@ export default function TripAIAssistantDrawer({
                       AI answer
                     </div>
                     <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-brand-ink">
-                      {turn.response.answer}
+                      <TypewriterText
+                        text={turn.response.answer}
+                        instant={initialTurnIdsRef.current.has(turn.id)}
+                        onReveal={scrollToBottomIfNear}
+                        onDone={() => markAnswerRevealed(turn.id)}
+                      />
                     </p>
 
-                    {turn.response.warnings.length > 0 ? (
-                      <div className="mt-3 space-y-1.5 rounded-xl bg-amber-50 p-3">
-                        {turn.response.warnings.map((warning, index) => (
-                          <p key={`${turn.id}-warning-${index}`} className="flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-800">
-                            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-                            {warning}
-                          </p>
-                        ))}
-                      </div>
-                    ) : null}
+                    {revealedAnswers[turn.id] ? (
+                      <>
+                        {turn.response.warnings.length > 0 ? (
+                          <div className="mt-3 space-y-1.5 rounded-xl bg-amber-50 p-3">
+                            {turn.response.warnings.map((warning, index) => (
+                              <p key={`${turn.id}-warning-${index}`} className="flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-800">
+                                <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                                {warning}
+                              </p>
+                            ))}
+                          </div>
+                        ) : null}
 
-                    {turn.response.suggestions.length > 0 ? (
-                      <div className="mt-4 space-y-2">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-brand-light">
-                          Suggested next steps
-                        </p>
-                        {turn.response.suggestions.map((suggestion, index) => {
-                          const Icon = SUGGESTION_ICONS[suggestion.type] || Sparkles;
-                          return (
-                            <div
-                              key={`${turn.id}-suggestion-${index}`}
-                              className="rounded-xl border border-brand-ink/10 bg-brand-bg-soft/60 p-3"
-                            >
-                              <div className="flex items-start gap-2.5">
-                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-brand-orange shadow-sm">
-                                  <Icon className="h-3.5 w-3.5" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-xs font-bold text-brand-ink">{suggestion.title}</p>
-                                  <p className="mt-1 text-[11px] leading-relaxed text-brand-muted">
-                                    {suggestion.detail}
-                                  </p>
-                                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-brand-light">
-                                    {suggestion.placeName ? (
-                                      <span className="inline-flex items-center gap-1">
-                                        <MapPin className="h-3 w-3" />
-                                        {suggestion.placeName}
-                                      </span>
-                                    ) : null}
-                                    {suggestion.estimatedCost ? (
-                                      <span className="inline-flex items-center gap-1">
-                                        <Wallet className="h-3 w-3" />
-                                        {suggestion.estimatedCost}
-                                      </span>
-                                    ) : null}
-                                    <span className="inline-flex items-center gap-1">
-                                      <Info className="h-3 w-3" />
-                                      {suggestion.source}
-                                    </span>
+                        {turn.response.suggestions.length > 0 ? (
+                          <div className="mt-4 space-y-2">
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-brand-light">
+                              Suggested next steps
+                            </p>
+                            {turn.response.suggestions.map((suggestion, index) => {
+                              const Icon = SUGGESTION_ICONS[suggestion.type] || Sparkles;
+                              return (
+                                <div
+                                  key={`${turn.id}-suggestion-${index}`}
+                                  className="rounded-xl border border-brand-ink/10 bg-brand-bg-soft/60 p-3"
+                                >
+                                  <div className="flex items-start gap-2.5">
+                                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-brand-orange shadow-sm">
+                                      <Icon className="h-3.5 w-3.5" />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-xs font-bold text-brand-ink">{suggestion.title}</p>
+                                      <p className="mt-1 text-[11px] leading-relaxed text-brand-muted">
+                                        {suggestion.detail}
+                                      </p>
+                                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-brand-light">
+                                        {suggestion.placeName ? (
+                                          <span className="inline-flex items-center gap-1">
+                                            <MapPin className="h-3 w-3" />
+                                            {suggestion.placeName}
+                                          </span>
+                                        ) : null}
+                                        {suggestion.estimatedCost ? (
+                                          <span className="inline-flex items-center gap-1">
+                                            <Wallet className="h-3 w-3" />
+                                            {suggestion.estimatedCost}
+                                          </span>
+                                        ) : null}
+                                        <span className="inline-flex items-center gap-1">
+                                          <Info className="h-3 w-3" />
+                                          {suggestion.source}
+                                        </span>
+                                      </div>
+                                      {canEdit ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => onAddSuggestion(suggestion)}
+                                          className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-brand-ink px-2.5 py-1.5 text-[10px] font-bold text-white transition-colors hover:bg-brand-orange"
+                                        >
+                                          <Plus className="h-3 w-3" />
+                                          Add to itinerary
+                                        </button>
+                                      ) : null}
+                                    </div>
                                   </div>
-                                  {canEdit ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => onAddSuggestion(suggestion)}
-                                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-brand-ink px-2.5 py-1.5 text-[10px] font-bold text-white transition-colors hover:bg-brand-orange"
-                                    >
-                                      <Plus className="h-3 w-3" />
-                                      Add to itinerary
-                                    </button>
-                                  ) : null}
                                 </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : null}
+                              );
+                            })}
+                          </div>
+                        ) : null}
 
-                    <p className="mt-3 text-[10px] text-brand-light">
-                      {turn.response.meta.provider} · {turn.response.meta.modelId}
-                      {turn.response.cached ? " · cached" : ""}
-                    </p>
+                        <p className="mt-3 text-[10px] text-brand-light">
+                          {turn.response.meta.provider} · {turn.response.meta.modelId}
+                          {turn.response.cached ? " · cached" : ""}
+                        </p>
+                      </>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

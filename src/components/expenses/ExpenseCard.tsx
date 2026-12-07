@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { expensesApi } from "@/lib/api/expenses";
 import { useToast } from "@/hooks/useToast";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import NeuCard from "@/components/ui/NeuCard";
 import ReceiptUpload from "@/components/expenses/ReceiptUpload";
 import { convertAmount, DEFAULT_CURRENCY, formatAmount } from "@/utils/currency";
@@ -26,6 +27,7 @@ export default function ExpenseCard({
   const { showToast } = useToast();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const currencyCode = expense.currency || baseCurrency || DEFAULT_CURRENCY;
   const convertedAmount =
@@ -33,9 +35,11 @@ export default function ExpenseCard({
       ? convertAmount(expense.amount, currencyCode, expense.exchange_rate, baseCurrency)
       : null;
 
-  const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this expense?")) return;
+  const handleDelete = () => {
+    setShowDeleteModal(true);
+  };
 
+  const handleConfirmDelete = async () => {
     try {
       setIsDeleting(true);
       const { error } = await expensesApi.deleteExpense(expense.id, expense.trip_id);
@@ -47,6 +51,7 @@ export default function ExpenseCard({
       }
     } finally {
       setIsDeleting(false);
+      setShowDeleteModal(false);
     }
   };
 
@@ -69,64 +74,61 @@ export default function ExpenseCard({
     >
       <NeuCard className="!p-0 overflow-hidden">
         <div
-          className="p-6 cursor-pointer"
+          className="cursor-pointer p-5 sm:p-6"
           onClick={() => setIsExpanded(!isExpanded)}
         >
-          <div className="flex justify-between items-start">
-            <div className="flex-1">
-              <h3 className="text-xl font-bold text-[#0F172A] mb-1">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <h3 className="mb-1 break-words text-lg font-bold text-brand-ink sm:text-xl">
                 {expense.title}
               </h3>
-              <p className="text-[#64748B] text-sm flex items-center gap-2">
-                <span>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-muted sm:text-sm">
+                <span className="truncate">
                   Paid by{" "}
                   {expense.paidByUser?.name ||
                     expense.users?.name ||
                     expense.user?.name ||
                     "Unknown"}
                 </span>
-                <span className="text-[#CBD5E1]">•</span>
+                <span className="text-brand-light">•</span>
                 <span>{formatDate(expense.expense_date || expense.created_at)}</span>
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-3xl font-bold text-brand-blue">
+            <div className="shrink-0 sm:text-right">
+              <p className="break-words text-2xl font-bold tabular-nums text-brand-orange sm:text-3xl">
                 {formatCurrency(expense.amount)}
               </p>
               {convertedAmount !== null && (
-                <p className="text-xs font-semibold text-slate-500 mt-0.5">
+                <p className="mt-0.5 text-xs font-semibold tabular-nums text-brand-muted">
                   ≈ {formatAmount(convertedAmount, baseCurrency!)}
                 </p>
               )}
-              <p className="text-[#64748B] text-xs mt-1 capitalize">
+              <p className="mt-1 text-xs capitalize text-brand-muted">
                 {expense.split_type} split
               </p>
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-white/30 grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-[#64748B] text-xs mb-1">Amount Paid</p>
-              <p className="text-[#0F172A] font-semibold">
+          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-brand-ink/8 pt-4">
+            <div className="min-w-0">
+              <p className="mb-1 text-xs text-brand-light">Amount Paid</p>
+              <p className="truncate font-semibold tabular-nums text-brand-ink">
                 {formatCurrency(expense.amount)}
               </p>
             </div>
-            <div>
-              <p className="text-[#64748B] text-xs mb-1">Split Among</p>
-              <p className="text-[#0F172A] font-semibold">
+            <div className="min-w-0">
+              <p className="mb-1 text-xs text-brand-light">Split Among</p>
+              <p className="font-semibold text-brand-ink">
                 {expense.expense_shares?.length || expense.shares?.length || 0} people
               </p>
             </div>
           </div>
 
-          <motion.div
-            animate={{ rotate: isExpanded ? 180 : 0 }}
-            className="mt-4"
-          >
-            <p className="text-brand-blue text-xs font-semibold cursor-pointer">
+          <div className="mt-4">
+            <p className="text-xs font-semibold text-brand-orange">
               {isExpanded ? "▼ Show Less" : "▶ View Details"}
             </p>
-          </motion.div>
+          </div>
         </div>
 
         <AnimatePresence>
@@ -136,14 +138,14 @@ export default function ExpenseCard({
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.3 }}
-              className="border-t border-white/30 bg-white/20"
+              className="overflow-hidden border-t border-brand-ink/8 bg-brand-bg-soft/40"
             >
-              <div className="p-6 space-y-4">
+              <div className="space-y-4 p-5 sm:p-6">
                 {expense.description && (
                   <div>
-                    <p className="text-[#64748B] text-sm mb-2">Description</p>
-                    <div className="neu-inset rounded-xl p-3">
-                      <p className="text-[#0F172A]">{expense.description}</p>
+                    <p className="mb-2 text-sm text-brand-muted">Description</p>
+                    <div className="rounded-xl border border-brand-ink/8 bg-white/70 p-3">
+                      <p className="break-words text-sm text-brand-ink">{expense.description}</p>
                     </div>
                   </div>
                 )}
@@ -153,7 +155,7 @@ export default function ExpenseCard({
                     {expense.tags.map((tag: string) => (
                       <span
                         key={tag}
-                        className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700"
+                        className="max-w-full truncate rounded-full bg-brand-bg-mid px-2.5 py-1 text-xs font-semibold text-brand-ink"
                       >
                         {tag}
                       </span>
@@ -163,15 +165,15 @@ export default function ExpenseCard({
 
                 {expense.notes && (
                   <div>
-                    <p className="text-[#64748B] text-sm mb-2">Notes</p>
-                    <div className="neu-inset rounded-xl p-3">
-                      <p className="text-[#0F172A]">{expense.notes}</p>
+                    <p className="mb-2 text-sm text-brand-muted">Notes</p>
+                    <div className="rounded-xl border border-brand-ink/8 bg-white/70 p-3">
+                      <p className="break-words text-sm text-brand-ink">{expense.notes}</p>
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <p className="text-[#64748B] text-sm mb-3 font-semibold">
+                  <p className="mb-3 text-sm font-semibold text-brand-muted">
                     Share Breakdown
                   </p>
                   <div className="space-y-2">
@@ -182,21 +184,21 @@ export default function ExpenseCard({
                           initial={{ opacity: 0, x: -10 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: idx * 0.05 }}
-                          className="rounded-xl bg-white/50 border border-white/40 p-3 flex justify-between items-center"
+                          className="flex items-center justify-between gap-3 rounded-xl border border-brand-ink/8 bg-white/70 p-3"
                         >
-                          <div className="flex-1">
-                            <p className="text-[#0F172A] font-medium">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-medium text-brand-ink">
                               {share.users?.name || share.user?.name || "Unknown User"}
                             </p>
-                            <p className="text-[#64748B] text-xs">
+                            <p className="truncate text-xs text-brand-light">
                               {share.users?.email || share.user?.email || "N/A"}
                             </p>
                           </div>
-                          <div className="text-right">
-                            <p className="text-brand-blue font-bold">
+                          <div className="shrink-0 text-right">
+                            <p className="font-bold tabular-nums text-brand-orange">
                               {formatCurrency(share.share_amount ?? share.amount)}
                             </p>
-                            <p className="text-[#64748B] text-xs">
+                            <p className="text-xs text-brand-light">
                               {expense.amount
                                 ? (
                                     ((share.share_amount ?? share.amount) / expense.amount) *
@@ -213,7 +215,7 @@ export default function ExpenseCard({
                 </div>
 
                 <div>
-                  <p className="text-[#64748B] text-sm mb-3 font-semibold">Receipts</p>
+                  <p className="mb-3 text-sm font-semibold text-brand-muted">Receipts</p>
                   <ReceiptUpload
                     expenseId={expense.id}
                     tripId={expense.trip_id}
@@ -224,13 +226,13 @@ export default function ExpenseCard({
                   />
                 </div>
 
-                <div className="flex gap-2 pt-4 border-t border-white/30">
+                <div className="flex flex-col gap-2 border-t border-brand-ink/8 pt-4 sm:flex-row">
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       onEdit?.(expense);
                     }}
-                    className="flex-1 px-4 py-2 rounded-xl bg-brand-blue/10 text-brand-blue hover:bg-brand-blue/20 transition-colors font-semibold text-sm"
+                    className="flex-1 rounded-xl bg-brand-orange/10 px-4 py-2 text-sm font-semibold text-brand-orange transition-colors hover:bg-brand-orange/20"
                   >
                     Edit
                   </button>
@@ -240,7 +242,7 @@ export default function ExpenseCard({
                       handleDelete();
                     }}
                     disabled={isDeleting}
-                    className="flex-1 px-4 py-2 rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors disabled:opacity-50 font-semibold text-sm"
+                    className="flex-1 rounded-xl bg-brand-heart/10 px-4 py-2 text-sm font-semibold text-brand-heart transition-colors hover:bg-brand-heart/20 disabled:opacity-50"
                   >
                     {isDeleting ? "Deleting..." : "Delete"}
                   </button>
@@ -249,7 +251,7 @@ export default function ExpenseCard({
                       e.stopPropagation();
                       setIsExpanded(false);
                     }}
-                    className="flex-1 px-4 py-2 rounded-xl bg-white/50 border border-white/40 text-[#0F172A] hover:bg-white/70 transition-colors font-semibold text-sm"
+                    className="flex-1 rounded-xl border border-brand-ink/10 bg-white/70 px-4 py-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-bg-soft"
                   >
                     Close
                   </button>
@@ -259,6 +261,17 @@ export default function ExpenseCard({
           )}
         </AnimatePresence>
       </NeuCard>
+
+      <ConfirmModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Delete Expense"
+        message="Are you sure you want to delete this expense?"
+        confirmLabel="Delete"
+        variant="destructive"
+        loading={isDeleting}
+        onConfirm={handleConfirmDelete}
+      />
     </motion.div>
   );
 }

@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
 import { verifyJWT } from '@/lib/jwt';
+import { createNotification } from '@/services/notification.service';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -176,6 +177,20 @@ export async function POST(request: NextRequest) {
         { error: 'Failed to send invitation email' },
         { status: 500 }
       );
+    }
+
+    if (existingMember) {
+      const { error: notificationError } = await createNotification(existingMember.id, {
+        type: 'trip_invite',
+        title: 'Trip invitation',
+        message: `${payload.name || 'Someone'} invited you to join ${trip.title}.`,
+        trip_id: tripId,
+        data: { inviteId: invite.id },
+      });
+
+      if (notificationError) {
+        console.warn('Invite sent but in-app notification failed:', notificationError);
+      }
     }
 
     return NextResponse.json({

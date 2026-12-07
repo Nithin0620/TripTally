@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { authenticateUser } from '@/middleware/auth';
+import { createNotification } from '@/services/notification.service';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -73,6 +74,27 @@ export async function POST(request: NextRequest) {
 
       if (updateInviteError) {
         return NextResponse.json({ error: updateInviteError.message }, { status: 500 });
+      }
+    }
+
+    const { data: trip } = await supabase
+      .from('trips')
+      .select('title, created_by')
+      .eq('id', invite.trip_id)
+      .single();
+
+    if (trip?.created_by && trip.created_by !== payload.userId) {
+      const memberName = payload.email || 'A new member';
+      const { error: notificationError } = await createNotification(trip.created_by, {
+        type: 'member_joined',
+        title: 'New trip member',
+        message: `${memberName} joined ${trip.title}.`,
+        trip_id: invite.trip_id,
+        data: { userId: payload.userId },
+      });
+
+      if (notificationError) {
+        console.warn('Invite accepted but notification failed:', notificationError);
       }
     }
 

@@ -31,8 +31,36 @@ export default function FAQSection() {
   const [activeIndex, setActiveIndex] = useState<number | null>(0);
 
   return (
-    <section className="py-16 px-[clamp(20px,9.5vw,170px)]">
-      <div className="mx-auto max-w-4xl">
+    <section id="faq" className="relative overflow-hidden py-16 px-[clamp(20px,9.5vw,170px)]">
+      {/* Subtle rotating line-art ring */}
+      <motion.svg
+        aria-hidden="true"
+        viewBox="0 0 220 220"
+        className="pointer-events-none absolute -left-20 top-10 h-56 w-56 text-brand-orange/15"
+        animate={{ rotate: 360 }}
+        transition={{ duration: 65, repeat: Infinity, ease: "linear" }}
+      >
+        <circle
+          cx="110"
+          cy="110"
+          r="92"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeDasharray="5 8"
+        />
+        <circle
+          cx="110"
+          cy="110"
+          r="62"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeDasharray="2 6"
+        />
+      </motion.svg>
+
+      <div className="relative mx-auto max-w-4xl">
         <div className="mb-10 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-orange">
             Answers
@@ -52,12 +80,24 @@ export default function FAQSection() {
             return (
               <article
                 key={item.question}
-                className="rounded-2xl border border-brand-ink/10 bg-white/85 p-5 shadow-neu-sm backdrop-blur-sm"
+                className={`relative rounded-2xl border transition-colors duration-300 p-5 shadow-neu-sm backdrop-blur-sm ${
+                  isOpen
+                    ? "border-brand-orange/40 bg-white"
+                    : "border-brand-ink/10 bg-white/85 hover:bg-white"
+                }`}
               >
+                {isOpen && (
+                  <motion.span
+                    layoutId="faqActiveBar"
+                    transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                    className="absolute left-0 top-4 bottom-4 w-1 rounded-r-full bg-brand-orange"
+                  />
+                )}
+
                 <button
                   type="button"
                   onClick={() => setActiveIndex(isOpen ? null : index)}
-                  className="flex w-full items-center justify-between gap-4 text-left"
+                  className="flex w-full items-center justify-between gap-4 text-left pl-2"
                   aria-expanded={isOpen}
                 >
                   <span className="text-sm sm:text-base font-semibold text-brand-ink">
@@ -66,7 +106,9 @@ export default function FAQSection() {
                   <motion.span
                     animate={{ rotate: isOpen ? 180 : 0 }}
                     transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                    className="shrink-0 text-brand-muted"
+                    className={`shrink-0 transition-colors ${
+                      isOpen ? "text-brand-orange" : "text-brand-muted"
+                    }`}
                   >
                     <ChevronDown className="h-4 w-4" />
                   </motion.span>
@@ -79,7 +121,7 @@ export default function FAQSection() {
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                      className="overflow-hidden"
+                      className="overflow-hidden pl-2"
                     >
                       <p className="pt-3.5 text-sm leading-relaxed text-brand-muted">
                         {item.answer}

@@ -489,7 +489,8 @@ export default function AIPlannerPage() {
           itinerary: result.itinerary,
           transport: result.transport,
           weather: result.weather,
-          startDate: new Date().toISOString().split("T")[0],
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
           currency: result.currency || "INR",
         }),
       });
@@ -527,23 +528,23 @@ export default function AIPlannerPage() {
   };
 
   return (
-    <main className="min-h-screen pt-28 pb-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
+    <main className="mx-auto min-h-screen max-w-5xl px-4 pb-20 pt-28 sm:px-6 lg:px-8">
       {/* Header Banner */}
-      <div className="text-center max-w-2xl mx-auto mb-10">
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3.5 py-1 text-xs font-bold text-blue-700 mb-4">
-          <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+      <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-orange/25 bg-brand-orange/10 px-3.5 py-1 text-xs font-bold text-brand-accent-hover">
+          <Sparkles className="h-3.5 w-3.5 text-brand-accent-hover" />
           <span>Autonomous AI Itinerary Engine</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+        <h1 className="font-serif-display text-3xl tracking-tight text-brand-ink sm:text-5xl">
           Bespoke Itinerary Studio
         </h1>
-        <p className="text-sm sm:text-base text-slate-600 mt-2">
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-brand-muted sm:text-base">
           Tell us where you want to go. Our AI crafts optimized daily routes, estimated budgets, and local gems in seconds.
         </p>
       </div>
 
       {/* Modern Stepper Indicator */}
-      <div className="flex items-center justify-center gap-3 mb-10">
+      <div className="mb-8 flex flex-wrap items-center justify-center gap-2 sm:mb-10 sm:gap-3">
         {[
           { key: "destination", num: 1, label: "Destination" },
           { key: "details", num: 2, label: "Preferences" },
@@ -554,14 +555,14 @@ export default function AIPlannerPage() {
           const isCompleted = stepOrder.indexOf(step) > idx;
 
           return (
-            <div key={s.key} className="flex items-center gap-3">
+            <div key={s.key} className="flex items-center gap-2 sm:gap-3">
               <div
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`flex items-center gap-2 rounded-full px-2.5 py-1.5 text-xs font-bold transition-all sm:px-3.5 ${
                   isCurrent
-                    ? "bg-slate-900 text-white shadow-sm"
+                    ? "bg-brand-ink text-white shadow-neu-sm"
                     : isCompleted
                     ? "bg-emerald-100 text-emerald-800"
-                    : "bg-slate-100 text-slate-400"
+                    : "bg-brand-bg-mid text-brand-light"
                 }`}
               >
                 <span className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-black">
@@ -569,7 +570,7 @@ export default function AIPlannerPage() {
                 </span>
                 <span>{s.label}</span>
               </div>
-              {idx < 2 && <div className="h-0.5 w-6 bg-slate-200" />}
+              {idx < 2 && <div className="h-0.5 w-4 bg-brand-ink/15 sm:w-6" />}
             </div>
           );
         })}
@@ -586,11 +587,11 @@ export default function AIPlannerPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.25 }}
-              className="rounded-3xl border border-slate-200/90 bg-white/90 p-6 sm:p-8 shadow-xl backdrop-blur-md"
+              className="rounded-3xl border border-brand-ink/10 bg-white/90 p-6 sm:p-8 shadow-warm-bar backdrop-blur-md"
             >
               <div className="mb-6">
-                <h2 className="text-xl font-bold text-slate-900">Where are you heading?</h2>
-                <p className="text-xs text-slate-500 mt-1">
+                <h2 className="font-serif-display text-xl text-brand-ink">Where are you heading?</h2>
+                <p className="text-xs text-brand-muted mt-1">
                   Type any city, region, or country in the world.
                 </p>
               </div>
@@ -610,7 +611,7 @@ export default function AIPlannerPage() {
 
               {/* Popular Destination Chips */}
               <div className="mb-8">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-light mb-2.5">
                   Trending Destinations
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -621,8 +622,8 @@ export default function AIPlannerPage() {
                       onClick={() => setDestination(dest)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition border ${
                         destination === dest
-                          ? "bg-blue-50 border-blue-300 text-blue-700"
-                          : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                          ? "bg-brand-orange/10 border-brand-orange/40 text-brand-accent-hover"
+                          : "bg-brand-bg-soft border-brand-ink/10 text-brand-muted hover:bg-brand-bg-mid hover:text-brand-ink"
                       }`}
                     >
                       {dest}
@@ -631,7 +632,7 @@ export default function AIPlannerPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-end pt-4 border-t border-brand-ink/8">
                 <Button
                   variant="primary"
                   onClick={handleDestinationNext}
@@ -653,16 +654,16 @@ export default function AIPlannerPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.25 }}
-              className="rounded-3xl border border-slate-200/90 bg-white/90 p-6 sm:p-8 shadow-xl backdrop-blur-md"
+              className="rounded-3xl border border-brand-ink/10 bg-white/90 p-6 sm:p-8 shadow-warm-bar backdrop-blur-md"
             >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+              <div className="flex items-center justify-between pb-4 border-b border-brand-ink/8 mb-6">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900">Customize Expedition</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">Destination: <strong className="text-slate-800">{destination}</strong></p>
+                  <h2 className="font-serif-display text-xl text-brand-ink">Customize Expedition</h2>
+                  <p className="text-xs text-brand-muted mt-0.5">Destination: <strong className="text-brand-ink">{destination}</strong></p>
                 </div>
                 <button
                   onClick={() => setStep("destination")}
-                  className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"
+                  className="text-xs font-bold text-brand-accent-hover hover:underline flex items-center gap-1"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span>Change</span>
@@ -727,13 +728,13 @@ export default function AIPlannerPage() {
                     onChange={(e) => setAdults(e.target.value)}
                   />
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-700">
+                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-ink">
                       Cabin Class
                     </label>
                     <select
                       value={cabinClass}
                       onChange={(e) => setCabinClass(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                      className="w-full rounded-xl border border-brand-ink/10 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-ink outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
                     >
                       <option value="economy">Economy</option>
                       <option value="premium_economy">Premium economy</option>
@@ -742,13 +743,13 @@ export default function AIPlannerPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-700">
+                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-ink">
                       Currency
                     </label>
                     <select
                       value={currency}
                       onChange={(e) => setCurrency(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                      className="w-full rounded-xl border border-brand-ink/10 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-ink outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
                     >
                       {["INR", "USD", "EUR", "GBP", "CAD", "AUD", "JPY"].map((code) => (
                         <option key={code} value={code}>{code}</option>
@@ -782,8 +783,8 @@ export default function AIPlannerPage() {
                     onClick={() => setIncludeHotels((current) => !current)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
                       includeHotels
-                        ? "border-blue-600 bg-blue-50 text-blue-700"
-                        : "border-slate-200 bg-white text-slate-600"
+                        ? "border-brand-orange bg-brand-orange/10 text-brand-accent-hover"
+                        : "border-brand-ink/10 bg-white text-brand-muted"
                     }`}
                   >
                     {includeHotels ? "✓ " : ""}Hotels
@@ -793,8 +794,8 @@ export default function AIPlannerPage() {
                     onClick={() => setIncludeRentals((current) => !current)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
                       includeRentals
-                        ? "border-blue-600 bg-blue-50 text-blue-700"
-                        : "border-slate-200 bg-white text-slate-600"
+                        ? "border-brand-orange bg-brand-orange/10 text-brand-accent-hover"
+                        : "border-brand-ink/10 bg-white text-brand-muted"
                     }`}
                   >
                     {includeRentals ? "✓ " : ""}Car rentals
@@ -802,7 +803,7 @@ export default function AIPlannerPage() {
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-700">
+                  <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-brand-ink">
                     Travel Vibe & Focus
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -813,20 +814,20 @@ export default function AIPlannerPage() {
                         onClick={() => setVibe(opt.value)}
                         className={`p-3 rounded-xl text-left border transition-all ${
                           vibe === opt.value
-                            ? "border-blue-600 bg-blue-50/70 shadow-sm"
-                            : "border-slate-200 bg-white hover:border-slate-300"
+                            ? "border-brand-orange bg-brand-orange/10 shadow-neu-sm"
+                            : "border-brand-ink/10 bg-white hover:border-brand-ink/20"
                         }`}
                       >
                         <span className="text-lg block mb-1">{opt.emoji}</span>
-                        <span className="text-xs font-bold text-slate-900 block">{opt.label}</span>
+                        <span className="text-xs font-bold text-brand-ink block">{opt.label}</span>
                       </button>
                     ))}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-ink/10 bg-brand-bg-soft/70 px-4 py-3">
                     <div>
-                      <p className="text-xs font-bold text-slate-800">Travel Style Quiz</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs font-bold text-brand-ink">Travel Style Quiz</p>
+                      <p className="text-[11px] text-brand-muted">
                         {travelStyleProfile?.updated_at
                           ? `Saved ${new Date(travelStyleProfile.updated_at).toLocaleDateString()}`
                           : "Save your vibe and interests for future plans"}
@@ -836,7 +837,7 @@ export default function AIPlannerPage() {
                       type="button"
                       onClick={handleSaveTravelStyle}
                       disabled={savingTravelStyle}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-600 bg-white px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50 disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-brand-orange bg-white px-3 py-2 text-xs font-bold text-brand-accent-hover transition hover:bg-brand-orange/10 disabled:opacity-60"
                     >
                       {savingTravelStyle ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -855,11 +856,11 @@ export default function AIPlannerPage() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-6 border-t border-slate-100 mt-6">
+              <div className="flex items-center justify-between pt-6 border-t border-brand-ink/8 mt-6">
                 <button
                   type="button"
                   onClick={() => setStep("destination")}
-                  className="text-xs font-bold text-slate-600 hover:text-slate-900 px-3 py-2"
+                  className="text-xs font-bold text-brand-muted hover:text-brand-ink px-3 py-2"
                 >
                   Back
                 </button>
@@ -876,7 +877,7 @@ export default function AIPlannerPage() {
                     </>
                   ) : (
                     <>
-                      <Sparkles className="h-4 w-4 text-amber-300" />
+                      <Sparkles className="h-4 w-4 text-brand-star" />
                       <span>Generate Full Itinerary</span>
                     </>
                   )}
@@ -896,13 +897,13 @@ export default function AIPlannerPage() {
               className="space-y-6"
             >
               {/* Executive Summary Card */}
-              <div className="rounded-3xl border border-slate-200/90 bg-white/95 p-6 sm:p-8 shadow-xl backdrop-blur-md">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+              <div className="rounded-3xl border border-brand-ink/10 bg-white/95 p-6 sm:p-8 shadow-warm-bar backdrop-blur-md">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-brand-ink/8">
                   <div>
                     <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-1.5">
                       ✓ AI Plan Generated{result.version ? ` · v${result.version}` : ""}
                     </span>
-                    <h2 className="text-2xl font-black text-slate-900">
+                    <h2 className="font-serif-display text-2xl text-brand-ink">
                       Expedition to {result.destination}
                     </h2>
                   </div>
@@ -946,36 +947,36 @@ export default function AIPlannerPage() {
                   </div>
                 </div>
 
-                <p className="text-sm text-slate-600 mt-4 leading-relaxed font-medium">
+                <p className="text-sm text-brand-muted mt-4 leading-relaxed font-medium">
                   {result.overview}
                 </p>
 
                 {/* Quick Info Grid */}
-                <div className="grid grid-cols-3 gap-3 mt-6 pt-6 border-t border-slate-100 text-center">
-                  <div className="bg-slate-50 border border-slate-200/70 p-3 rounded-xl">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Duration</span>
-                    <span className="text-sm font-bold text-slate-900 mt-0.5 block">{result.duration}</span>
+                <div className="grid grid-cols-3 gap-3 mt-6 pt-6 border-t border-brand-ink/8 text-center">
+                  <div className="bg-brand-bg-soft border border-brand-ink/10 p-3 rounded-xl">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand-light block">Duration</span>
+                    <span className="text-sm font-bold text-brand-ink mt-0.5 block">{result.duration}</span>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200/70 p-3 rounded-xl">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Est. Budget</span>
+                  <div className="bg-brand-bg-soft border border-brand-ink/10 p-3 rounded-xl">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand-light block">Est. Budget</span>
                     <span className="text-sm font-bold text-emerald-700 mt-0.5 block">{result.estimated_total_budget || result.budget}</span>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200/70 p-3 rounded-xl">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Activities</span>
-                    <span className="text-sm font-bold text-blue-700 mt-0.5 block">
+                  <div className="bg-brand-bg-soft border border-brand-ink/10 p-3 rounded-xl">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand-light block">Activities</span>
+                    <span className="text-sm font-bold text-brand-accent-hover mt-0.5 block">
                       {result.days.reduce((acc, d) => acc + d.activities.length, 0)} stops
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-6 pt-6 border-t border-slate-100">
+                <div className="mt-6 pt-6 border-t border-brand-ink/8">
                   <div className="flex items-center justify-between gap-3 mb-3">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+                      <h3 className="text-sm font-bold text-brand-ink flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-brand-accent-hover" />
                         <span>Refine this plan</span>
                       </h3>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-[11px] text-brand-muted mt-0.5">
                         {result.version
                           ? `Version ${result.version} saved. Refinements create a new version.`
                           : "Ask for adjustments such as slower days, foodie stops, or a tighter budget."}
@@ -1037,15 +1038,15 @@ export default function AIPlannerPage() {
                 )}
 
                 {dataSources.length > 0 && (
-                  <div className="mt-6 pt-6 border-t border-slate-100">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <div className="mt-6 pt-6 border-t border-brand-ink/8">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-brand-light mb-2">
                       Data sources
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {dataSources.map(([tool, source]) => (
                         <span
                           key={tool}
-                          className="px-2.5 py-1 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700"
+                          className="px-2.5 py-1 rounded-full bg-brand-bg-mid text-[11px] font-semibold text-brand-ink"
                         >
                           {tool}: {String(source)}
                         </span>
@@ -1055,20 +1056,20 @@ export default function AIPlannerPage() {
                 )}
 
                 {versions.length > 0 && (
-                  <div className="mt-6 pt-6 border-t border-slate-100">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <div className="mt-6 pt-6 border-t border-brand-ink/8">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-brand-light mb-2">
                       Saved versions
                     </p>
                     <div className="space-y-2">
                       {versions.map((version) => (
                         <div
                           key={version.version}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
+                          className="flex items-center justify-between gap-3 rounded-xl border border-brand-ink/10 bg-brand-bg-soft px-3 py-2"
                         >
-                          <span className="text-xs font-bold text-slate-800">
+                          <span className="text-xs font-bold text-brand-ink">
                             v{version.version}: {version.instruction}
                           </span>
-                          <span className="text-[10px] text-slate-400 shrink-0">
+                          <span className="text-[10px] text-brand-light shrink-0">
                             {new Date(version.createdAt).toLocaleDateString()}
                           </span>
                         </div>
@@ -1080,21 +1081,21 @@ export default function AIPlannerPage() {
 
               {/* Day by Day Timeline */}
               <div className="space-y-4">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-blue-600" />
+                <h3 className="text-lg font-bold text-brand-ink flex items-center gap-2">
+                  <Layers className="h-4 w-4 text-brand-accent-hover" />
                   <span>Daily Itinerary Schedule</span>
                 </h3>
 
                 {result.days.map((day) => (
-                  <div key={day.day} className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm">
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                  <div key={day.day} className="rounded-2xl border border-brand-ink/10 bg-white/90 p-5 shadow-neu-sm">
+                    <div className="flex items-center justify-between pb-3 border-b border-brand-ink/8 mb-4">
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white text-xs font-bold">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-ink text-white text-xs font-bold">
                           D{day.day}
                         </span>
-                        <h4 className="font-bold text-slate-900 text-sm sm:text-base">{day.title}</h4>
+                        <h4 className="font-bold text-brand-ink text-sm sm:text-base">{day.title}</h4>
                       </div>
-                      <span className="text-xs text-slate-400 font-medium">
+                      <span className="text-xs text-brand-light font-medium">
                         {day.activities.length} activities
                       </span>
                     </div>
@@ -1103,15 +1104,15 @@ export default function AIPlannerPage() {
                       {day.activities.map((activity, aIdx) => (
                         <div
                           key={aIdx}
-                          className="flex items-start gap-3 p-3 rounded-xl bg-slate-50/70 border border-slate-100 hover:bg-slate-100/70 transition"
+                          className="flex items-start gap-3 p-3 rounded-xl bg-brand-bg-soft/70 border border-brand-ink/8 hover:bg-brand-bg-mid/70 transition"
                         >
-                          <div className="flex items-center gap-1 text-[11px] font-mono font-bold text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded shrink-0 mt-0.5">
+                          <div className="flex items-center gap-1 text-[11px] font-mono font-bold text-brand-accent-hover bg-brand-orange/15 px-2 py-0.5 rounded shrink-0 mt-0.5">
                             <Clock className="h-3 w-3" />
                             <span>{activity.time}</span>
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center justify-between gap-2">
-                              <h5 className="text-xs sm:text-sm font-bold text-slate-900">
+                              <h5 className="text-xs sm:text-sm font-bold text-brand-ink">
                                 {activity.title}
                               </h5>
                               {activity.estimated_cost && (
@@ -1120,12 +1121,12 @@ export default function AIPlannerPage() {
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                            <p className="text-xs text-brand-muted mt-1 leading-relaxed">
                               {activity.description}
                             </p>
                             {activity.location && (
-                              <div className="flex items-center gap-1 text-[11px] text-slate-400 font-medium mt-1.5">
-                                <MapPin className="h-3 w-3 text-slate-400" />
+                              <div className="flex items-center gap-1 text-[11px] text-brand-light font-medium mt-1.5">
+                                <MapPin className="h-3 w-3 text-brand-light" />
                                 <span>{activity.location}</span>
                               </div>
                             )}
@@ -1138,27 +1139,27 @@ export default function AIPlannerPage() {
               </div>
 
               {result.itinerary?.places && result.itinerary.places.length > 0 && (
-                <div className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm">
-                  <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-blue-600" />
+                <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-5 shadow-neu-sm">
+                  <h3 className="text-sm font-bold text-brand-ink mb-3 flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-brand-accent-hover" />
                     Places overview
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {result.itinerary.places.map((place, index) => (
-                      <div key={`${place.name}-${index}`} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                      <div key={`${place.name}-${index}`} className="rounded-xl border border-brand-ink/8 bg-brand-bg-soft p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-bold text-slate-900">{place.name}</p>
+                          <p className="text-xs font-bold text-brand-ink">{place.name}</p>
                           {place.duration_minutes ? (
-                            <span className="text-[10px] font-bold text-blue-700">
+                            <span className="text-[10px] font-bold text-brand-accent-hover">
                               {place.duration_minutes} min
                             </span>
                           ) : null}
                         </div>
                         {place.area && (
-                          <p className="text-[10px] font-semibold text-slate-400 mt-1">{place.area}</p>
+                          <p className="text-[10px] font-semibold text-brand-light mt-1">{place.area}</p>
                         )}
                         {place.description && (
-                          <p className="text-[11px] text-slate-600 mt-1.5">{place.description}</p>
+                          <p className="text-[11px] text-brand-muted mt-1.5">{place.description}</p>
                         )}
                       </div>
                     ))}
@@ -1168,28 +1169,28 @@ export default function AIPlannerPage() {
 
               {result.itinerary?.days && result.itinerary.days.length > 0 && (
                 <div className="space-y-4">
-                  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-blue-600" />
+                  <h3 className="text-lg font-bold text-brand-ink flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-brand-accent-hover" />
                     <span>Dated time slots</span>
                   </h3>
                   {result.itinerary.days.map((day) => (
-                    <div key={`slot-${day.day}`} className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm">
-                      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 mb-3">
-                        <h4 className="text-sm font-bold text-slate-900">Day {day.day}: {day.title}</h4>
+                    <div key={`slot-${day.day}`} className="rounded-2xl border border-brand-ink/10 bg-white/90 p-5 shadow-neu-sm">
+                      <div className="flex items-center justify-between gap-3 pb-3 border-b border-brand-ink/8 mb-3">
+                        <h4 className="text-sm font-bold text-brand-ink">Day {day.day}: {day.title}</h4>
                         {day.date && (
-                          <span className="text-[11px] font-semibold text-slate-500">{day.date}</span>
+                          <span className="text-[11px] font-semibold text-brand-muted">{day.date}</span>
                         )}
                       </div>
                       <div className="space-y-2">
                         {day.slots.map((slot, index) => (
-                          <div key={`${slot.place}-${index}`} className="flex items-start gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
-                            <span className="text-[10px] font-mono font-bold text-blue-700 shrink-0">
+                          <div key={`${slot.place}-${index}`} className="flex items-start gap-3 rounded-xl bg-brand-bg-soft px-3 py-2.5">
+                            <span className="text-[10px] font-mono font-bold text-brand-accent-hover shrink-0">
                               {slot.start_time}–{slot.end_time}
                             </span>
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-slate-900">{slot.place}</p>
-                              {slot.area && <p className="text-[10px] text-slate-400">{slot.area}</p>}
-                              {slot.notes && <p className="text-[11px] text-slate-600 mt-0.5">{slot.notes}</p>}
+                              <p className="text-xs font-bold text-brand-ink">{slot.place}</p>
+                              {slot.area && <p className="text-[10px] text-brand-light">{slot.area}</p>}
+                              {slot.notes && <p className="text-[11px] text-brand-muted mt-0.5">{slot.notes}</p>}
                             </div>
                           </div>
                         ))}
@@ -1223,14 +1224,14 @@ export default function AIPlannerPage() {
 
               {result.transport && result.transport.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <Train className="h-4 w-4 text-blue-600" />
+                  <h3 className="text-lg font-bold text-brand-ink flex items-center gap-2">
+                    <Train className="h-4 w-4 text-brand-accent-hover" />
                     Transport options
                   </h3>
                   {result.transport.map((option, index) => (
-                    <div key={`${option.provider}-${index}`} className="rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm">
+                    <div key={`${option.provider}-${index}`} className="rounded-2xl border border-brand-ink/10 bg-white/90 p-4 shadow-neu-sm">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-bold text-slate-900">
+                        <p className="text-sm font-bold text-brand-ink">
                           {option.mode.toUpperCase()} · {option.provider}
                         </p>
                         <span className="text-xs font-bold text-emerald-700">
@@ -1239,11 +1240,11 @@ export default function AIPlannerPage() {
                             : "Price unavailable"}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-1">
+                      <p className="text-[11px] text-brand-muted mt-1">
                         {option.from} → {option.to} · {option.duration_minutes} min
                       </p>
                       {option.notes && (
-                        <p className="text-[11px] text-slate-600 mt-2">{option.notes}</p>
+                        <p className="text-[11px] text-brand-muted mt-2">{option.notes}</p>
                       )}
                     </div>
                   ))}
@@ -1253,32 +1254,32 @@ export default function AIPlannerPage() {
               {(result.hotels?.length || result.rentals?.length) ? (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   {result.hotels && result.hotels.length > 0 && (
-                    <div className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm">
-                      <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
-                        <Hotel className="h-4 w-4 text-blue-600" />
+                    <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-5 shadow-neu-sm">
+                      <h3 className="text-sm font-bold text-brand-ink flex items-center gap-2 mb-3">
+                        <Hotel className="h-4 w-4 text-brand-accent-hover" />
                         Hotels
                       </h3>
                       <div className="space-y-2">
                         {result.hotels.map((hotel, index) => (
-                          <div key={`${hotel.name}-${index}`} className="rounded-xl bg-slate-50 p-3">
-                            <p className="text-xs font-bold text-slate-900">{hotel.name}</p>
+                          <div key={`${hotel.name}-${index}`} className="rounded-xl bg-brand-bg-soft p-3">
+                            <p className="text-xs font-bold text-brand-ink">{hotel.name}</p>
                             <p className="text-[10px] text-emerald-700 font-semibold mt-0.5">{hotel.price_range}</p>
-                            <p className="text-[11px] text-slate-600 mt-1">{hotel.description}</p>
+                            <p className="text-[11px] text-brand-muted mt-1">{hotel.description}</p>
                           </div>
                         ))}
                       </div>
                     </div>
                   )}
                   {result.rentals && result.rentals.length > 0 && (
-                    <div className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm">
-                      <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
-                        <Train className="h-4 w-4 text-blue-600" />
+                    <div className="rounded-2xl border border-brand-ink/10 bg-white/90 p-5 shadow-neu-sm">
+                      <h3 className="text-sm font-bold text-brand-ink flex items-center gap-2 mb-3">
+                        <Train className="h-4 w-4 text-brand-accent-hover" />
                         Car rentals
                       </h3>
                       <div className="space-y-2">
                         {result.rentals.map((rental, index) => (
-                          <div key={`${rental.company}-${index}`} className="rounded-xl bg-slate-50 p-3">
-                            <p className="text-xs font-bold text-slate-900">
+                          <div key={`${rental.company}-${index}`} className="rounded-xl bg-brand-bg-soft p-3">
+                            <p className="text-xs font-bold text-brand-ink">
                               {rental.company} · {rental.vehicle_type}
                             </p>
                             <p className="text-[10px] text-emerald-700 font-semibold mt-0.5">
@@ -1286,7 +1287,7 @@ export default function AIPlannerPage() {
                                 ? `${rental.currency} ${rental.price_per_day}/day`
                                 : "Price unavailable"}
                             </p>
-                            <p className="text-[11px] text-slate-600 mt-1">{rental.notes}</p>
+                            <p className="text-[11px] text-brand-muted mt-1">{rental.notes}</p>
                           </div>
                         ))}
                       </div>

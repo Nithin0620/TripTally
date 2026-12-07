@@ -28,6 +28,12 @@ const SORT_OPTIONS = [
   { value: "name-asc", label: "Name A-Z" },
 ];
 
+const chipBase =
+  "rounded-lg px-3 py-1.5 text-xs font-medium transition-all";
+const chipActive = "bg-brand-ink text-white shadow-neu-sm";
+const chipIdle =
+  "border border-brand-ink/10 bg-white text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink";
+
 export default function ExpenseSearchFilter({
   expenses,
   onFilter,
@@ -108,11 +114,12 @@ export default function ExpenseSearchFilter({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search expenses by title, category, or payer..."
+          className="pr-10"
         />
         {search && (
           <button
             onClick={() => setSearch("")}
-            className="absolute right-3 top-[38px] text-[#94A3B8] hover:text-[#64748B] text-sm"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-light transition-colors hover:text-brand-muted"
           >
             ✕
           </button>
@@ -120,18 +127,18 @@ export default function ExpenseSearchFilter({
       </div>
 
       {/* Filter toggle + Sort */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
+          className={`flex w-fit items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
             showFilters || activeFilterCount > 0
-              ? "bg-[#3B82F6]/10 text-[#3B82F6] border border-[#3B82F6]/20"
-              : "bg-white/50 text-[#64748B] border border-white/40 hover:bg-white/70"
+              ? "border border-brand-orange/25 bg-brand-orange/10 text-brand-orange"
+              : "border border-brand-ink/10 bg-white text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
           }`}
         >
           🔍 Filters
           {activeFilterCount > 0 && (
-            <span className="bg-[#3B82F6] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-orange text-xs text-white">
               {activeFilterCount}
             </span>
           )}
@@ -140,7 +147,7 @@ export default function ExpenseSearchFilter({
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
-          className="neu-input rounded-xl px-3 py-2 text-sm text-[#0F172A] transition-all"
+          className="w-full rounded-xl border border-brand-ink/15 bg-white px-3 py-2 text-sm font-medium text-brand-ink outline-none transition-all focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 sm:w-auto"
         >
           {SORT_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -156,10 +163,10 @@ export default function ExpenseSearchFilter({
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}
           exit={{ opacity: 0, height: 0 }}
-          className="neu-inset rounded-xl p-4 space-y-3"
+          className="space-y-3 overflow-hidden rounded-xl border border-brand-ink/8 bg-brand-bg-soft/60 p-4"
         >
           <div>
-            <label className="mb-2 block text-xs font-medium text-[#475569]">
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-brand-muted">
               Category
             </label>
             <div className="flex flex-wrap gap-2">
@@ -167,10 +174,8 @@ export default function ExpenseSearchFilter({
                 <button
                   key={cat.value}
                   onClick={() => setCategory(cat.value)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                    category === cat.value
-                      ? "bg-[#3B82F6] text-white"
-                      : "bg-white/50 text-[#64748B] border border-white/40 hover:bg-white/70"
+                  className={`${chipBase} ${
+                    category === cat.value ? chipActive : chipIdle
                   }`}
                 >
                   {cat.label}
@@ -179,9 +184,9 @@ export default function ExpenseSearchFilter({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#475569]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-brand-muted">
                 Min Amount
               </label>
               <NeuInput
@@ -193,7 +198,7 @@ export default function ExpenseSearchFilter({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#475569]">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-brand-muted">
                 Max Amount
               </label>
               <NeuInput
@@ -213,7 +218,7 @@ export default function ExpenseSearchFilter({
                 setMinAmount("");
                 setMaxAmount("");
               }}
-              className="text-xs text-[#3B82F6] hover:underline"
+              className="text-xs font-semibold text-brand-orange hover:underline"
             >
               Clear all filters
             </button>

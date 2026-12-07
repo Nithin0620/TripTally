@@ -19,11 +19,15 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { title, location, days, budget_range, is_public } = body;
+    const { title, location, days, budget_range, description, cover_image, itinerary, is_public } = body;
 
     // Validation
     if (!title) {
       return badRequestResponse('Missing required field: title');
+    }
+
+    if (itinerary !== undefined && !Array.isArray(itinerary)) {
+      return badRequestResponse('itinerary must be an array');
     }
 
     const { data: template, error } = await supabaseAdmin
@@ -33,6 +37,9 @@ export async function POST(request: NextRequest) {
         location,
         days,
         budget_range,
+        description,
+        cover_image,
+        itinerary: itinerary ?? [],
         is_public: is_public ?? true,
         created_by: auth.user!.userId,
       })
@@ -80,7 +87,31 @@ export async function GET(request: NextRequest) {
       return serverErrorResponse(error.message);
     }
 
-    return NextResponse.json({ templates: templates || [] }, { status: 200 });
+    const templateRows = templates || [];
+    const { data: ratings } = await supabaseAdmin
+      .from('ratings')
+      .select('target_id, rating')
+      .eq('target_type', 'template');
+
+    const ratingTotals = new Map<string, { sum: number; count: number }>();
+    (ratings || []).forEach((rating) => {
+      const current = ratingTotals.get(rating.target_id) || { sum: 0, count: 0 };
+      ratingTotals.set(rating.target_id, {
+        sum: current.sum + Number(rating.rating),
+        count: current.count + 1,
+      });
+    });
+
+    const enrichedTemplates = templateRows.map((template) => {
+      const total = ratingTotals.get(template.id);
+      return {
+        ...template,
+        rating_average: total ? Number((total.sum / total.count).toFixed(1)) : 0,
+        rating_count: total?.count || 0,
+      };
+    });
+
+    return NextResponse.json({ templates: enrichedTemplates }, { status: 200 });
   } catch (error) {
     console.error('Error fetching templates:', error);
     return serverErrorResponse('Failed to fetch templates');

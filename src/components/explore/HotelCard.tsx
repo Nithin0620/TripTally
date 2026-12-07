@@ -1,51 +1,52 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { Check, DollarSign } from 'lucide-react';
 import { Hotel } from '@/types';
-import { MapPin, DollarSign } from 'lucide-react';
 import { useUnsplashImage } from '@/hooks/useUnsplashImage';
+import Skeleton from '@/components/ui/Skeleton';
 
 interface HotelCardProps {
   hotel: Hotel;
   index?: number;
 }
 
+const highlights = ['Premium amenities', 'World-class service', 'Authentic experiences'];
+
 export default function HotelCard({ hotel, index = 0 }: HotelCardProps) {
   const isEven = index % 2 === 0;
   const { image, loading } = useUnsplashImage(`${hotel.name} hotel`, hotel.image);
 
   return (
-    <motion.div
+    <motion.article
       initial={{ opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay: index * 0.1 }}
       viewport={{ once: true }}
-      className="mb-12"
+      className="mb-10"
     >
       <div
         className={`flex flex-col ${
           isEven ? 'md:flex-row' : 'md:flex-row-reverse'
-        } gap-8 items-center`}
+        } items-center gap-8`}
       >
-        {/* Image */}
         <motion.div
           className="w-full md:w-1/2"
-          whileHover={{ scale: 1.02 }}
+          whileHover={{ scale: 1.01 }}
           transition={{ duration: 0.3 }}
         >
           {loading ? (
-            <div className="w-full h-80 bg-slate-200 animate-pulse rounded-3xl" />
+            <Skeleton className="h-72 w-full rounded-3xl sm:h-80" />
           ) : (
             <img
               src={image?.url || hotel.image}
               alt={image?.alt || hotel.name}
-              className="w-full h-80 object-cover rounded-3xl shadow-lg"
+              className="h-72 w-full rounded-3xl object-cover shadow-neu-lg sm:h-80"
               loading="lazy"
             />
           )}
         </motion.div>
 
-        {/* Content */}
         <div className="w-full md:w-1/2">
           <motion.div
             initial={{ opacity: 0, x: isEven ? 40 : -40 }}
@@ -53,54 +54,44 @@ export default function HotelCard({ hotel, index = 0 }: HotelCardProps) {
             transition={{ duration: 0.6, delay: (index + 1) * 0.1 }}
             viewport={{ once: true }}
           >
-            {/* Price Badge */}
-            <div className="inline-flex items-center gap-2 bg-[#EFEC07]/10 border border-[#EFEC07]/30 rounded-full px-4 py-2 mb-4">
-              <DollarSign size={16} className="text-[#EFEC07]" />
-              <span className="text-[#EFEC07] font-semibold text-sm">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-orange/25 bg-brand-orange/10 px-4 py-2">
+              <DollarSign className="h-4 w-4 text-brand-accent-hover" />
+              <span className="text-sm font-semibold text-brand-accent-hover">
                 {hotel.price_range}
               </span>
             </div>
 
-            {/* Name */}
-            <h3 className="text-3xl md:text-4xl font-bold text-[#0F172A] mb-4">
+            <h3 className="mb-4 font-serif-display text-3xl text-brand-ink md:text-4xl">
               {hotel.name}
             </h3>
 
-            {/* Description */}
-            <p className="text-[#64748B] text-base leading-relaxed mb-6">
-              {hotel.description}
-            </p>
+            <p className="mb-6 text-base leading-relaxed text-brand-muted">{hotel.description}</p>
 
-            {/* Highlights */}
-            <ul className="space-y-3 mb-6">
-              {[
-                '✓ Premium Amenities',
-                '✓ World-Class Service',
-                '✓ Authentic Experiences',
-              ].map((highlight, idx) => (
-                <li
-                  key={idx}
-                  className="text-[#475569] text-sm flex items-center gap-2"
-                >
-                  <span className="text-[#EFEC07]">{highlight.split(' ')[0]}</span>
-                  {highlight.substring(2)}
+            <ul className="mb-6 space-y-2.5">
+              {highlights.map((highlight) => (
+                <li key={highlight} className="flex items-center gap-2 text-sm text-brand-muted">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-orange/10 text-brand-accent-hover">
+                    <Check className="h-3 w-3" />
+                  </span>
+                  {highlight}
                 </li>
               ))}
             </ul>
 
-            {/* CTA */}
             <a
               href={`https://www.google.com/search?q=${encodeURIComponent(hotel.name)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="group px-8 py-3 bg-[#EFEC07] text-[#0F172A] rounded-full font-bold transition-all duration-300 hover:shadow-lg hover:shadow-[#EFEC07]/30 hover:scale-105 items-center gap-2 inline-flex"
+              className="group inline-flex items-center gap-2 rounded-xl bg-brand-ink px-7 py-3 text-sm font-semibold text-white shadow-neu-sm transition-all duration-300 hover:bg-brand-ink/90 hover:shadow-neu"
             >
               Learn More
-              <span className="group-hover:translate-x-1 transition-transform">→</span>
+              <span className="transition-transform group-hover:translate-x-1" aria-hidden="true">
+                →
+              </span>
             </a>
           </motion.div>
         </div>
       </div>
-    </motion.div>
+    </motion.article>
   );
 }

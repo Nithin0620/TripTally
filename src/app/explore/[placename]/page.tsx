@@ -1,15 +1,18 @@
-import Link from 'next/link';
 import { Suspense } from 'react';
-import PlaceHero from '@/components/explore/PlaceHero';
-import HotelCard from '@/components/explore/HotelCard';
-import RestaurantCard from '@/components/explore/RestaurantCard';
-import TravelInfoSection from '@/components/explore/TravelInfoSection';
-import PlaceCard from '@/components/explore/PlaceCard';
-import { getSeasonScore } from '@/lib/ai/ranking';
-import { Place } from '@/types';
-import { getOrGeneratePlace, slugToPlaceName } from '@/services/explore.service';
-import ContentSection from '@/components/explore/ContentSection';
+import { Hotel, Sparkles, Utensils } from 'lucide-react';
 import AttractionsSection from '@/components/explore/AttractionsSection';
+import ContentSection from '@/components/explore/ContentSection';
+import HotelCard from '@/components/explore/HotelCard';
+import PlaceHero from '@/components/explore/PlaceHero';
+import RelatedDestinations from '@/components/explore/RelatedDestinations';
+import RestaurantCard from '@/components/explore/RestaurantCard';
+import ReviewsSection from '@/components/ratings/ReviewsSection';
+import TravelInfoSection from '@/components/explore/TravelInfoSection';
+import Button from '@/components/ui/Button';
+import ErrorState from '@/components/ui/ErrorState';
+import Skeleton from '@/components/ui/Skeleton';
+import { getSeasonScore } from '@/lib/ai/ranking';
+import { getOrGeneratePlace, slugToPlaceName } from '@/services/explore.service';
 
 interface PlaceDetailPageProps {
   params: {
@@ -17,116 +20,50 @@ interface PlaceDetailPageProps {
   };
 }
 
-/**
- * Loading Skeleton Component
- */
 function PlaceLoadingSkeleton() {
   return (
-    <div className="min-h-screen bg-brand-bg">
-      {/* Hero Skeleton */}
-      <div className="h-96 bg-slate-200 animate-pulse" />
-      
-      {/* Content Skeleton */}
-      <div className="container mx-auto px-4 md:px-6 lg:px-8 py-8">
+    <main className="min-h-screen bg-brand-bg">
+      <div className="h-[520px] bg-brand-sand/55 animate-pulse" />
+
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="space-y-12">
-          {[...Array(3)].map((_, idx) => (
-            <div key={idx} className="space-y-4">
-              <div className="h-12 bg-slate-200 animate-pulse rounded-lg w-1/3" />
-              <div className="h-32 bg-slate-200 animate-pulse rounded-lg" />
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="grid items-center gap-8 md:grid-cols-2">
+              <Skeleton className="h-72 w-full rounded-3xl" />
+              <div className="space-y-4">
+                <Skeleton className="h-10 w-3/4" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
             </div>
           ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Error Component
- */
-function PlaceErrorState({ placeName }: { placeName: string }) {
-  return (
-    <main className="min-h-screen bg-brand-bg flex items-center justify-center">
-      <div className="text-center px-4">
-        <h2 className="text-4xl md:text-5xl font-bold text-[#0F172A] mb-4">
-          Unable to Load Destination
-        </h2>
-        <p className="text-[#475569] text-lg mb-8 max-w-2xl">
-          We couldn't find or generate details for "{placeName}". Please try searching for another destination.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href="/explore">
-            <button className="px-8 py-4 bg-[#EFEC07] text-[#0F172A] rounded-full font-bold text-lg transition-all duration-300 hover:shadow-lg hover:shadow-[#EFEC07]/40 hover:scale-105">
-              Back to Explore
-            </button>
-          </Link>
-          <Link href="/map">
-            <button className="px-8 py-4 neu-glass border border-slate-200 text-[#0F172A] rounded-full font-bold text-lg transition-all duration-300 hover:border-[#3B82F6]/50 hover:bg-white">
-              View on Map
-            </button>
-          </Link>
         </div>
       </div>
     </main>
   );
 }
 
-/**
- * Related Destinations Grid Component
- */
-async function RelatedDestinationsGrid({
-  placeName,
-  category,
-}: {
-  placeName: string;
-  category: string;
-}) {
-  try {
-    const response = await fetch(
-      `/api/explore/places?category=${encodeURIComponent(category)}&offset=0`,
-      { next: { revalidate: 60 } }
-    );
-
-    if (!response.ok) {
-      return (
-        <div className="text-center py-12">
-          <p className="text-[#64748B]">Unable to load related destinations</p>
+function PlaceErrorState({ placeName }: { placeName: string }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-brand-bg px-4 py-24">
+      <div className="w-full max-w-2xl">
+        <ErrorState
+          title="Unable to load destination"
+          message={`We couldn't find or generate details for "${placeName}". Try searching for another destination or explore the map.`}
+          actionLabel="Back to Explore"
+          actionHref="/explore"
+        />
+        <div className="mt-4 text-center">
+          <Button variant="secondary" href="/map" className="text-xs">
+            View on Map
+          </Button>
         </div>
-      );
-    }
-
-    const places: Place[] = await response.json();
-    
-    const relatedPlaces = places.filter((p) => p.name !== placeName).slice(0, 4);
-
-    if (relatedPlaces.length === 0) {
-      return (
-        <div className="text-center py-12">
-          <p className="text-[#64748B]">No related destinations found</p>
-        </div>
-      );
-    }
-
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {relatedPlaces.map((place) => (
-          <PlaceCard key={place.id} place={place} />
-        ))}
       </div>
-    );
-  } catch (error) {
-    console.error('Error fetching related destinations:', error);
-    return (
-      <div className="text-center py-12">
-        <p className="text-[#64748B]">Failed to load related destinations</p>
-      </div>
-    );
-  }
+    </main>
+  );
 }
 
-/**
- * Place Detail Page Content - Server Side
- */
 async function PlaceDetailContent({ placename }: { placename: string }) {
   const result = await getOrGeneratePlace(placename);
 
@@ -138,8 +75,7 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
   const seasonScore = place.season_scores ? getSeasonScore(place.season_scores) : null;
 
   return (
-    <main className="min-h-screen bg-brand-bg text-[#0F172A]">
-      {/* Hero Section */}
+    <main className="min-h-screen bg-brand-bg text-brand-ink">
       <PlaceHero
         name={place.name}
         state={place.state}
@@ -148,18 +84,19 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
         description={place.description}
       />
 
-      {/* Main Content Container */}
-      <div className="container mx-auto px-4 md:px-6 lg:px-8 py-8">
-        {/* Rich Description Section */}
-        <section className="py-20 animate-fadeIn">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <section className="py-14 md:py-20 animate-fadeIn">
           <div className="max-w-3xl">
-            <h2 className="text-4xl md:text-5xl font-bold text-[#0F172A] mb-8">Discover the Magic</h2>
-            <p className="text-[#64748B] text-lg leading-relaxed mb-6">{place.description}</p>
+            <h2 className="mb-5 font-serif-display text-4xl text-brand-ink md:text-5xl">
+              Discover the Magic
+            </h2>
+            <p className="text-base leading-relaxed text-brand-muted md:text-lg">
+              {place.description}
+            </p>
           </div>
         </section>
 
-        {/* Content Sections with Images - Alternating Layout */}
-        <div className="space-y-12">
+        <div className="space-y-10">
           <ContentSection
             title="History & Heritage"
             content={`${place.name} is steeped in rich history and cultural significance. The region has been shaped by centuries of tradition, architectural marvels, and stories that span generations. From ancient temples to historic monuments, every corner tells a tale of the past that continues to inspire visitors from around the world.`}
@@ -185,7 +122,6 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
           />
         </div>
 
-        {/* Attractions Section */}
         <AttractionsSection
           attractions={place.gallery_images.slice(0, 5).map((img, idx) => ({
             name: `Attraction ${idx + 1}`,
@@ -195,35 +131,46 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
           placeName={place.name}
         />
 
-        {/* Hotels Section */}
-        <section className="py-20">
-          <div className="mb-12 animate-fadeIn">
-            <h2 className="text-4xl md:text-5xl font-bold text-[#0F172A] mb-3">🏨 Best Hotels to Stay</h2>
-            <div className="w-12 h-1 bg-gradient-to-r from-[#3B82F6] to-transparent rounded-full" />
+        <section className="py-16 md:py-20">
+          <div className="mb-10 animate-fadeIn">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-orange/10 text-brand-accent-hover">
+                <Hotel className="h-5 w-5" />
+              </span>
+              <h2 className="font-serif-display text-3xl text-brand-ink md:text-4xl">
+                Best Hotels to Stay
+              </h2>
+            </div>
+            <div className="h-1 w-12 rounded-full bg-gradient-to-r from-brand-orange to-transparent" />
           </div>
 
-          <div className="space-y-12">
+          <div className="space-y-10">
             {place.hotels.map((hotel, idx) => (
               <HotelCard key={idx} hotel={hotel} index={idx} />
             ))}
           </div>
         </section>
 
-        {/* Restaurants Section */}
-        <section className="py-20">
-          <div className="mb-12 animate-fadeIn">
-            <h2 className="text-4xl md:text-5xl font-bold text-[#0F172A] mb-3">🍽️ Best Restaurants</h2>
-            <div className="w-12 h-1 bg-gradient-to-r from-[#3B82F6] to-transparent rounded-full" />
+        <section className="py-16 md:py-20">
+          <div className="mb-10 animate-fadeIn">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-orange/10 text-brand-accent-hover">
+                <Utensils className="h-5 w-5" />
+              </span>
+              <h2 className="font-serif-display text-3xl text-brand-ink md:text-4xl">
+                Best Restaurants
+              </h2>
+            </div>
+            <div className="h-1 w-12 rounded-full bg-gradient-to-r from-brand-orange to-transparent" />
           </div>
 
-          <div className="space-y-12">
+          <div className="space-y-10">
             {place.restaurants.map((restaurant, idx) => (
               <RestaurantCard key={idx} restaurant={restaurant} index={idx} />
             ))}
           </div>
         </section>
 
-        {/* Travel Info Section */}
         <TravelInfoSection
           budget={place.avg_budget}
           duration={place.travel_duration}
@@ -232,40 +179,49 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
           seasonScore={seasonScore}
         />
 
-        {/* More Destinations Section - Related Places */}
-        <section className="py-20 md:py-24 border-t border-slate-200">
-          <div className="mb-12 animate-fadeIn">
-            <h2 className="text-4xl md:text-5xl font-bold text-[#0F172A] mb-3">
-              ✨ More Destinations to Explore
-            </h2>
-            <p className="text-[#64748B] text-lg mb-6">
-              Discover other amazing places in the {place.category} category
-            </p>
-            <div className="w-12 h-1 bg-gradient-to-r from-[#3B82F6] to-transparent rounded-full" />
-          </div>
-
-          {/* Destinations Grid - Same as Explore Page */}
-          <RelatedDestinationsGrid placeName={place.name} category={place.category} />
+        <section className="py-16 md:py-20">
+          <ReviewsSection
+            targetType="place"
+            targetId={place.id}
+            title={`Traveler Reviews for ${place.name}`}
+          />
         </section>
 
-        {/* Final CTA Section */}
-        <section className="py-20 md:py-32 text-center border-t border-slate-200 animate-fadeIn">
-          <h2 className="text-4xl md:text-5xl font-bold text-[#0F172A] mb-6">Plan Your Trip to {place.name}</h2>
-          <p className="text-[#64748B] text-lg mb-8 max-w-2xl mx-auto">
-            Create a collaborative trip plan with friends, manage shared expenses, and make unforgettable memories together.
+        <section className="border-t border-brand-ink/10 py-16 md:py-24">
+          <div className="mb-10 animate-fadeIn">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-orange/10 text-brand-accent-hover">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <h2 className="font-serif-display text-3xl text-brand-ink md:text-4xl">
+                More Destinations to Explore
+              </h2>
+            </div>
+            <p className="mb-4 text-base text-brand-muted">
+              Discover other amazing places in the {place.category} category.
+            </p>
+            <div className="h-1 w-12 rounded-full bg-gradient-to-r from-brand-orange to-transparent" />
+          </div>
+
+          <RelatedDestinations placeName={place.name} category={place.category} />
+        </section>
+
+        <section className="animate-fadeIn border-t border-brand-ink/10 py-16 text-center md:py-24">
+          <h2 className="mb-4 font-serif-display text-3xl text-brand-ink md:text-5xl">
+            Plan Your Trip to {place.name}
+          </h2>
+          <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-brand-muted md:text-lg">
+            Create a collaborative trip plan with friends, manage shared expenses, and make
+            unforgettable memories together.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/dashboard">
-              <button className="px-8 py-4 bg-[#EFEC07] text-[#0F172A] rounded-full font-bold text-lg transition-all duration-300 hover:shadow-lg hover:shadow-[#EFEC07]/40 hover:scale-105">
-                Create Trip
-              </button>
-            </Link>
-            <Link href="/explore">
-              <button className="px-8 py-4 neu-glass border border-slate-200 text-[#0F172A] rounded-full font-bold text-lg transition-all duration-300 hover:border-[#3B82F6]/50 hover:bg-white">
-                Explore More
-              </button>
-            </Link>
+          <div className="flex flex-col justify-center gap-4 sm:flex-row">
+            <Button variant="primary" href="/dashboard" className="px-8 py-4 text-base">
+              Create Trip
+            </Button>
+            <Button variant="secondary" href="/explore" className="px-8 py-4 text-base">
+              Explore More
+            </Button>
           </div>
         </section>
       </div>
@@ -301,9 +257,6 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
   );
 }
 
-/**
- * Main Page Component with Suspense
- */
 export default function PlaceDetailPage({ params }: PlaceDetailPageProps) {
   return (
     <Suspense fallback={<PlaceLoadingSkeleton />}>

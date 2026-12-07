@@ -19,6 +19,7 @@ import LoadingState from "@/components/ui/LoadingState";
 import { authApi, ProfileResponse } from "@/lib/api/auth";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import Toast from "@/components/ui/Toast";
 
 export default function ProfilePage() {
@@ -37,6 +38,7 @@ export default function ProfilePage() {
   const [changingPassword, setChangingPassword] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -156,15 +158,15 @@ export default function ProfilePage() {
     }
   };
 
-  const handleDelete = async () => {
-    const confirmed = window.confirm(
-      "Delete your account permanently? Your trips and personal data cannot be recovered."
-    );
-    if (!confirmed) return;
+  const handleDelete = () => {
+    setShowDeleteAccountModal(true);
+  };
 
+  const handleConfirmDeleteAccount = async () => {
     setDeleting(true);
     const response = await authApi.deleteAccount(deletePassword || undefined);
     setDeleting(false);
+    setShowDeleteAccountModal(false);
 
     if (response.error) {
       showToast(response.error, "error");
@@ -373,6 +375,18 @@ export default function ProfilePage() {
           </motion.section>
         </div>
       </div>
+      {/* Delete Account Confirmation Modal */}
+      <ConfirmModal
+        isOpen={showDeleteAccountModal}
+        onClose={() => setShowDeleteAccountModal(false)}
+        title="Delete Account"
+        message="Delete your account permanently? Your trips and personal data cannot be recovered."
+        confirmLabel="Delete Account"
+        variant="destructive"
+        loading={deleting}
+        onConfirm={handleConfirmDeleteAccount}
+      />
+
       <Toast toasts={toasts} onRemove={removeToast} />
     </>
   );

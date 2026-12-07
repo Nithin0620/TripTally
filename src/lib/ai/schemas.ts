@@ -278,13 +278,20 @@ export type ExploreFamousPlaces = z.infer<typeof exploreFamousPlacesSchema>;
 export type PlaceInsights = z.infer<typeof placeInsightsSchema>;
 export type ReceiptOcr = z.infer<typeof receiptOcrSchema>;
 
+const optionalNullableItinerary = z.preprocess(
+  (value) => (value === null ? undefined : value),
+  itineraryPlanSchema.optional()
+);
+
+const optionalPayload = z.any().optional();
+
 export const refineRequestSchema = z.object({
   planId: z.string().trim().min(1),
   instruction: z.string().trim().min(3),
-  plan: planSchema.optional(),
-  itinerary: itineraryPlanSchema.optional(),
-  transport: z.record(z.string(), z.unknown()).optional(),
-  weather: z.record(z.string(), z.unknown()).optional(),
+  plan: z.preprocess((value) => (value === null ? undefined : value), planSchema.optional()),
+  itinerary: optionalNullableItinerary,
+  transport: optionalPayload,
+  weather: optionalPayload,
   currency: aiCurrencySchema.optional(),
 });
 
@@ -292,15 +299,15 @@ export const saveVersionRequestSchema = z.object({
   planId: z.string().trim().min(1),
   instruction: z.string().trim().min(1).default('Manual version save'),
   plan: planSchema,
-  itinerary: itineraryPlanSchema.optional(),
+  itinerary: optionalNullableItinerary,
 });
 
 export const savePlanRequestSchema = z.object({
   planId: z.string().trim().optional(),
   plan: planSchema,
-  itinerary: itineraryPlanSchema.optional(),
-  transport: z.record(z.string(), z.unknown()).optional(),
-  weather: z.record(z.string(), z.unknown()).optional(),
+  itinerary: optionalNullableItinerary,
+  transport: optionalPayload,
+  weather: optionalPayload,
   hotels: z.array(hotelStaySchema).optional(),
   rentals: z.array(rentalOptionSchema).optional(),
   currency: aiCurrencySchema.optional(),

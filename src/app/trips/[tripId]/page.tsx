@@ -24,8 +24,10 @@ import TripAIAssistantDrawer from "@/components/trips/TripAIAssistantDrawer";
 import InviteLinkModal from "@/components/trips/InviteLinkModal";
 import ActivityReorderList from "@/components/trips/ActivityReorderList";
 import MembersPanel from "@/components/trips/MembersPanel";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import TripActivityFeed from "@/components/trips/TripActivityFeed";
 import RealtimePresence from "@/components/trips/RealtimePresence";
+import ReviewsSection from "@/components/ratings/ReviewsSection";
 import { useRealtimeTrip } from "@/hooks/useRealtimeTrip";
 import {
   tripsApi,
@@ -99,11 +101,17 @@ export default function TripDetailsPage() {
   >(undefined);
   const [showInviteLink, setShowInviteLink] = useState(false);
   const [showAddExpense, setShowAddExpense] = useState(false);
+  const [showDeletePaymentModal, setShowDeletePaymentModal] = useState(false);
+  const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null);
+  const [showDeleteActivityModal, setShowDeleteActivityModal] = useState(false);
+  const [deletingActivityId, setDeletingActivityId] = useState<string | null>(null);
+  const [showDeleteExpenseModal, setShowDeleteExpenseModal] = useState(false);
+  const [deletingExpenseId, setDeletingExpenseId] = useState<string | null>(null);
   const [showEditTrip, setShowEditTrip] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [filteredExpenses, setFilteredExpenses] = useState<Expense[]>([]);
 
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const { toasts, showToast, removeToast } = useToast();
 
@@ -139,6 +147,7 @@ export default function TripDetailsPage() {
   });
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       router.push("/login");
       return;
@@ -147,7 +156,7 @@ export default function TripDetailsPage() {
       setLoading(true);
       loadTripData();
     }
-  }, [tripId, user]);
+  }, [tripId, user, authLoading]);
 
   const loadSettlement = async () => {
     const response = await settlementApi.getSettlement(tripId);
@@ -162,15 +171,24 @@ export default function TripDetailsPage() {
     setShowRecordPayment(true);
   };
 
-  const handleDeletePayment = async (paymentId: string) => {
-    if (!confirm("Remove this payment record? Outstanding balances will update.")) return;
-    const res = await settlementApi.deletePayment(tripId, paymentId);
+  const handleDeletePayment = (paymentId: string) => {
+    setDeletingPaymentId(paymentId);
+    setShowDeletePaymentModal(true);
+  };
+
+  const handleConfirmDeletePayment = async () => {
+    if (!deletingPaymentId) return;
+
+    const res = await settlementApi.deletePayment(tripId, deletingPaymentId);
     if (res.error) {
       showToast(res.error, "error");
     } else {
       showToast("Payment record removed", "success");
       loadSettlement();
     }
+
+    setShowDeletePaymentModal(false);
+    setDeletingPaymentId(null);
   };
 
   const handleSendReminders = async () => {
@@ -187,15 +205,24 @@ export default function TripDetailsPage() {
     }
   };
 
-  const handleDeleteActivity = async (activityId: string) => {
-    if (!confirm("Delete this activity?")) return;
-    const response = await activitiesApi.deleteActivity(activityId, tripId);
+  const handleDeleteActivity = (activityId: string) => {
+    setDeletingActivityId(activityId);
+    setShowDeleteActivityModal(true);
+  };
+
+  const handleConfirmDeleteActivity = async () => {
+    if (!deletingActivityId) return;
+
+    const response = await activitiesApi.deleteActivity(deletingActivityId, tripId);
     if (response.error) {
       showToast(response.error, "error");
     } else {
-      setActivities(activities.filter((a) => a.id !== activityId));
+      setActivities(activities.filter((a) => a.id !== deletingActivityId));
       showToast("Activity deleted", "success");
     }
+
+    setShowDeleteActivityModal(false);
+    setDeletingActivityId(null);
   };
 
   const handleToggleActivityComplete = async (activity: Activity) => {
@@ -227,15 +254,24 @@ export default function TripDetailsPage() {
     }
   };
 
-  const handleDeleteExpense = async (expenseId: string) => {
-    if (!confirm("Delete this expense?")) return;
-    const response = await expensesApi.deleteExpense(expenseId, tripId);
+  const handleDeleteExpense = (expenseId: string) => {
+    setDeletingExpenseId(expenseId);
+    setShowDeleteExpenseModal(true);
+  };
+
+  const handleConfirmDeleteExpense = async () => {
+    if (!deletingExpenseId) return;
+
+    const response = await expensesApi.deleteExpense(deletingExpenseId, tripId);
     if (response.error) {
       showToast(response.error, "error");
     } else {
-      setExpenses(expenses.filter((e) => e.id !== expenseId));
+      setExpenses(expenses.filter((e) => e.id !== deletingExpenseId));
       showToast("Expense deleted", "success");
     }
+
+    setShowDeleteExpenseModal(false);
+    setDeletingExpenseId(null);
   };
 
   const handleReorderActivities = (reordered: Activity[]) => {
@@ -362,16 +398,19 @@ export default function TripDetailsPage() {
         </div>
 
         {/* Hero Banner Card */}
-        <div className="relative h-64 sm:h-72 w-full rounded-3xl overflow-hidden border border-brand-ink/10 shadow-warm-bar mb-8 bg-brand-ink">
-          <img
-            src={
-              trip.cover_image ||
-              "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=1600&q=80"
-            }
-            alt={trip.title}
-            className="h-full w-full object-cover opacity-85"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+        <div className="relative h-64 sm:h-72 w-full rounded-3xl border border-brand-ink/10 shadow-warm-bar mb-8 bg-brand-ink">
+          {/* Image wrapper: overflow-hidden clips the image to rounded corners without clipping banner content */}
+          <div className="absolute inset-0 overflow-hidden rounded-3xl">
+            <img
+              src={
+                trip.cover_image ||
+                "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=1600&q=80"
+              }
+              alt={trip.title}
+              className="h-full w-full object-cover opacity-85"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+          </div>
 
           {/* Banner Details */}
           <div className="absolute bottom-6 left-6 right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -992,6 +1031,14 @@ export default function TripDetailsPage() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        <section className="mt-12">
+          <ReviewsSection
+            targetType="trip"
+            targetId={trip.id}
+            title="Trip Reviews & Feedback"
+          />
+        </section>
       </div>
 
       {/* Modals */}
@@ -1108,6 +1155,50 @@ export default function TripDetailsPage() {
               loadTripData();
             }}
             showToast={showToast}
+          />
+        )}
+        {showDeletePaymentModal && (
+          <ConfirmModal
+            isOpen={showDeletePaymentModal}
+            onClose={() => {
+              setShowDeletePaymentModal(false);
+              setDeletingPaymentId(null);
+            }}
+            title="Remove Payment Record"
+            message="Remove this payment record? Outstanding balances will update."
+            confirmLabel="Remove"
+            variant="destructive"
+            onConfirm={handleConfirmDeletePayment}
+          />
+        )}
+
+        {showDeleteActivityModal && (
+          <ConfirmModal
+            isOpen={showDeleteActivityModal}
+            onClose={() => {
+              setShowDeleteActivityModal(false);
+              setDeletingActivityId(null);
+            }}
+            title="Delete Activity"
+            message="Delete this activity?"
+            confirmLabel="Delete Activity"
+            variant="destructive"
+            onConfirm={handleConfirmDeleteActivity}
+          />
+        )}
+
+        {showDeleteExpenseModal && (
+          <ConfirmModal
+            isOpen={showDeleteExpenseModal}
+            onClose={() => {
+              setShowDeleteExpenseModal(false);
+              setDeletingExpenseId(null);
+            }}
+            title="Delete Expense"
+            message="Delete this expense?"
+            confirmLabel="Delete Expense"
+            variant="destructive"
+            onConfirm={handleConfirmDeleteExpense}
           />
         )}
       </AnimatePresence>

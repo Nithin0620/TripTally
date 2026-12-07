@@ -103,29 +103,29 @@ export default function ReceiptUpload({
           {items.map(receipt => (
             <div
               key={receipt.id}
-              className="rounded-xl border border-white/40 bg-white/50 p-2 flex items-center gap-3"
+              className="flex items-center gap-3 rounded-xl border border-brand-ink/8 bg-white/70 p-2"
             >
-              <a href={receipt.image_url} target="_blank" rel="noreferrer">
+              <a href={receipt.image_url} target="_blank" rel="noreferrer" className="shrink-0">
                 <img
                   src={receipt.image_url}
                   alt="Receipt"
                   className="h-16 w-16 rounded-lg object-cover"
                 />
               </a>
-              <div className="flex-1 min-w-0">
+              <div className="min-w-0 flex-1">
                 {receipt.extracted_text ? (
-                  <details className="text-xs text-[#475569]">
+                  <details className="text-xs text-brand-muted">
                     <summary className="cursor-pointer font-semibold">
                       Scan details
                     </summary>
-                    <pre className="mt-1 whitespace-pre-wrap break-words font-sans text-[11px] text-[#64748B]">
+                    <pre className="mt-1 whitespace-pre-wrap break-words font-sans text-[11px] text-brand-muted">
                       {receipt.extracted_text}
                     </pre>
                   </details>
                 ) : (
-                  <p className="text-xs text-[#94A3B8]">No scan text available</p>
+                  <p className="text-xs text-brand-light">No scan text available</p>
                 )}
-                <p className="text-[11px] text-[#94A3B8] mt-1">
+                <p className="mt-1 text-[11px] text-brand-light">
                   {receipt.created_at
                     ? new Date(receipt.created_at).toLocaleDateString()
                     : "Uploaded"}
@@ -135,7 +135,7 @@ export default function ReceiptUpload({
                 type="button"
                 onClick={() => handleDelete(receipt.id)}
                 disabled={deletingId === receipt.id}
-                className="rounded-lg px-2 py-1 text-xs font-semibold text-red-500 hover:bg-red-50 disabled:opacity-50"
+                className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-brand-heart transition-colors hover:bg-brand-heart/10 disabled:opacity-50"
               >
                 {deletingId === receipt.id ? "Removing" : "Remove"}
               </button>
@@ -163,12 +163,12 @@ export default function ReceiptUpload({
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="relative rounded-2xl overflow-hidden border border-white/40"
+            className="relative overflow-hidden rounded-2xl border border-brand-ink/10"
           >
-            <img src={preview} alt="Receipt preview" className="w-full h-48 object-cover" />
+            <img src={preview} alt="Receipt preview" className="h-48 w-full object-cover" />
             {uploading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm">
-                <div className="h-8 w-8 rounded-full border-[3px] border-[#E2E8F0] border-t-brand-blue animate-spin" />
+              <div className="absolute inset-0 flex items-center justify-center bg-brand-ink/40 backdrop-blur-sm">
+                <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand-bg-mid border-t-brand-orange" />
               </div>
             )}
           </motion.div>
@@ -184,14 +184,14 @@ export default function ReceiptUpload({
             }}
             onDragLeave={() => setDragOver(false)}
             onDrop={handleDrop}
-            className={`flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 cursor-pointer transition-all duration-300 ${
+            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 transition-all duration-300 ${
               dragOver
-                ? "border-brand-blue bg-brand-blue/5"
-                : "border-[#CBD5E1] hover:border-brand-blue/50 hover:bg-white/30"
+                ? "border-brand-orange bg-brand-orange/5"
+                : "border-brand-ink/15 hover:border-brand-orange/50 hover:bg-brand-bg-soft/50"
             }`}
           >
             <span className="text-2xl">🧾</span>
-            <p className="text-sm text-[#64748B] text-center">
+            <p className="text-center text-sm text-brand-muted">
               Click or drag to upload receipt
             </p>
           </motion.div>

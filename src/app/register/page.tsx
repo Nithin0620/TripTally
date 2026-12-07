@@ -11,7 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import Toast from "@/components/ui/Toast";
-import { Compass, User, Mail, Lock, ArrowRight, Loader2 } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
+import { User, Mail, Lock, ArrowRight, Loader2 } from "lucide-react";
 
 declare global {
   interface Window {
@@ -91,9 +92,9 @@ export default function RegisterPage() {
         >
           {/* Logo & Header */}
           <div className="text-center mb-8">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-ink text-white shadow-neu-sm">
-              <Compass className="h-6 w-6 text-brand-orange" />
-            </div>
+            <Link href="/" className="inline-flex justify-center mb-4">
+              <BrandLogo tone="dark" size="md" />
+            </Link>
             <h1 className="font-serif-display text-3xl font-normal text-brand-ink tracking-tight">
               Create your account
             </h1>
