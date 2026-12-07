@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowUpRight, Check, MapPin, Receipt, Sparkles, Users } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUpRight, Check, MapPin, Receipt, RefreshCw, Sparkles, Users } from "lucide-react";
 
 const ITINERARY_STOPS = [
   { time: "09:30", title: "Wat Arun Riverside Ferry", tag: "Sightseeing", cost: "$4" },
@@ -19,13 +20,70 @@ const CURRENCY_TICKS = [
   { pair: "CAD → EUR", rate: "0.68", sample: "C$140 → €95.20" },
 ];
 
-const SPLIT_MEMBERS = [
-  { name: "Alex", pct: "40%", amount: "$48.00", width: "40%", color: "bg-brand-orange" },
-  { name: "Maya", pct: "35%", amount: "$42.00", width: "35%", color: "bg-brand-star" },
-  { name: "Sam", pct: "25%", amount: "$30.00", width: "25%", color: "bg-brand-ink" },
+const RECEIPTS = [
+  {
+    merchant: "Thipsamai Pad Thai",
+    date: "DEC 07",
+    items: [
+      { label: "Pad Thai Egg Wrap ×2", price: "฿240" },
+      { label: "Fresh Orange Juice", price: "฿150" },
+    ],
+    total: "฿390 · $11.20",
+  },
+  {
+    merchant: "JR East Tokyo Rail",
+    date: "DEC 10",
+    items: [
+      { label: "Narita Express ×2", price: "¥6,140" },
+      { label: "Suica Top-up", price: "¥2,000" },
+    ],
+    total: "¥8,140 · $53.80",
+  },
+  {
+    merchant: "Alfama Rooftop",
+    date: "DEC 14",
+    items: [
+      { label: "Tapas & Vinho Verde", price: "€42.00" },
+      { label: "Pastéis de Nata ×4", price: "€6.80" },
+    ],
+    total: "€48.80 · $52.70",
+  },
 ];
 
+type SplitMode = "equal" | "percent" | "shares";
+
+const SPLIT_WEIGHTS: Record<SplitMode, { name: string; pct: number; label: string; color: string }[]> = {
+  equal: [
+    { name: "Alex", pct: 33.4, label: "33.3%", color: "bg-brand-orange" },
+    { name: "Maya", pct: 33.3, label: "33.3%", color: "bg-brand-star" },
+    { name: "Sam", pct: 33.3, label: "33.3%", color: "bg-brand-ink" },
+  ],
+  percent: [
+    { name: "Alex", pct: 45, label: "45%", color: "bg-brand-orange" },
+    { name: "Maya", pct: 35, label: "35%", color: "bg-brand-star" },
+    { name: "Sam", pct: 20, label: "20%", color: "bg-brand-ink" },
+  ],
+  shares: [
+    { name: "Alex", pct: 50, label: "2 shares", color: "bg-brand-orange" },
+    { name: "Maya", pct: 25, label: "1 share", color: "bg-brand-star" },
+    { name: "Sam", pct: 25, label: "1 share", color: "bg-brand-ink" },
+  ],
+};
+
 export default function FeaturesSection() {
+  const [receiptIdx, setReceiptIdx] = useState(0);
+  const [scanPulse, setScanPulse] = useState(0);
+  const [splitMode, setSplitMode] = useState<SplitMode>("percent");
+  const [billTotal, setBillTotal] = useState(120);
+
+  const activeReceipt = RECEIPTS[receiptIdx];
+  const splitRows = SPLIT_WEIGHTS[splitMode];
+
+  const handleNextReceipt = () => {
+    setReceiptIdx((prev) => (prev + 1) % RECEIPTS.length);
+    setScanPulse((prev) => prev + 1);
+  };
+
   return (
     <section id="features" className="py-20 px-[clamp(20px,9.5vw,170px)]">
       <div className="mx-auto max-w-6xl">
@@ -80,7 +138,6 @@ export default function FeaturesSection() {
 
             {/* Moving Route Timeline */}
             <div className="relative rounded-2xl border border-brand-ink/8 bg-brand-bg-soft/60 p-5 overflow-hidden">
-              {/* Vertical animated SVG path */}
               <svg
                 className="pointer-events-none absolute left-[34px] top-7 h-[142px] w-4"
                 viewBox="0 0 16 142"
@@ -152,7 +209,7 @@ export default function FeaturesSection() {
             </div>
           </motion.div>
 
-          {/* 2. Receipt OCR — sweeping laser scanner over mini paper receipt */}
+          {/* 2. Receipt OCR — interactive multi-receipt laser scanner */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -160,7 +217,7 @@ export default function FeaturesSection() {
             transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5 relative overflow-hidden rounded-3xl border border-brand-ink/10 bg-white p-7 sm:p-8 shadow-neu-sm group flex flex-col justify-between"
           >
-            <div className="flex items-start justify-between gap-3 mb-5">
+            <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-bg-soft px-3 py-1 text-[11px] font-semibold text-brand-ink">
                   <Receipt className="h-3 w-3 text-brand-orange" />
@@ -170,56 +227,62 @@ export default function FeaturesSection() {
                   Snap &amp; extract in seconds
                 </h3>
                 <p className="mt-1.5 text-sm text-brand-muted">
-                  Merchant, total, date, and category parsed straight into your group ledger.
+                  Merchant, total, and currency parsed straight into your ledger.
                 </p>
               </div>
-              <Link
-                href="/expenses"
-                className="shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-ink/15 text-brand-ink transition-all duration-300 group-hover:bg-brand-ink group-hover:text-white group-hover:rotate-12"
-                aria-label="Scan Receipts"
+              <button
+                type="button"
+                onClick={handleNextReceipt}
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-brand-ink/15 bg-brand-bg-soft/70 px-3 py-1.5 text-[11px] font-semibold text-brand-ink hover:bg-brand-orange hover:border-brand-orange hover:text-white transition-colors"
               >
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
+                <RefreshCw className="h-3 w-3" />
+                <span>Next</span>
+              </button>
             </div>
 
             {/* Animated Receipt Scanner */}
-            <div className="relative mx-auto w-full max-w-[300px] rounded-2xl border border-dashed border-brand-ink/20 bg-[#fdf9f6] p-4 shadow-neu-inset">
-              {/* Sweeping laser line */}
+            <div className="relative mx-auto w-full max-w-[300px] rounded-2xl border border-dashed border-brand-ink/20 bg-[#fdf9f6] p-4 shadow-neu-inset overflow-hidden">
               <motion.div
+                key={scanPulse}
                 aria-hidden="true"
                 className="pointer-events-none absolute left-2 right-2 h-[2px] bg-gradient-to-r from-transparent via-brand-orange to-transparent shadow-[0_0_12px_2px_rgba(243,148,25,0.55)] z-10"
-                animate={{ top: ["14%", "84%", "14%"] }}
-                transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                animate={{ top: ["12%", "86%", "12%"] }}
+                transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
               />
-              <div className="flex items-center justify-between border-b border-dashed border-brand-ink/15 pb-2 mb-2.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brand-ink">
-                  Thipsamai Pad Thai
-                </span>
-                <span className="text-[10px] font-medium text-brand-muted">DEC 07</span>
-              </div>
-              <div className="space-y-1.5 text-xs text-brand-muted font-mono">
-                <div className="flex justify-between">
-                  <span>Pad Thai Egg Wrap ×2</span>
-                  <span className="text-brand-ink font-semibold">฿240</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Fresh Orange Juice</span>
-                  <span className="text-brand-ink font-semibold">฿150</span>
-                </div>
-                <div className="flex justify-between border-t border-dashed border-brand-ink/15 pt-1.5 mt-1.5 text-brand-ink font-bold">
-                  <span>Extracted Total</span>
-                  <motion.span
-                    animate={{ color: ["#1d1a1c", "#f39419", "#1d1a1c"] }}
-                    transition={{ duration: 3.2, repeat: Infinity }}
-                  >
-                    ฿390 · $11.20
-                  </motion.span>
-                </div>
-              </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeReceipt.merchant}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <div className="flex items-center justify-between border-b border-dashed border-brand-ink/15 pb-2 mb-2.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand-ink">
+                      {activeReceipt.merchant}
+                    </span>
+                    <span className="text-[10px] font-medium text-brand-muted">
+                      {activeReceipt.date}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5 text-xs text-brand-muted font-mono">
+                    {activeReceipt.items.map((item) => (
+                      <div key={item.label} className="flex justify-between gap-2">
+                        <span className="truncate">{item.label}</span>
+                        <span className="text-brand-ink font-semibold shrink-0">{item.price}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between border-t border-dashed border-brand-ink/15 pt-1.5 mt-1.5 text-brand-ink font-bold">
+                      <span>Extracted</span>
+                      <span className="text-brand-orange">{activeReceipt.total}</span>
+                    </div>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
             </div>
           </motion.div>
 
-          {/* 3. Group Expense Splitting — animated proportional bars */}
+          {/* 3. Group Expense Splitting — interactive total slider + split mode switcher */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -227,16 +290,16 @@ export default function FeaturesSection() {
             transition={{ duration: 0.55, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5 relative overflow-hidden rounded-3xl border border-brand-ink/10 bg-white p-7 sm:p-8 shadow-neu-sm group flex flex-col justify-between"
           >
-            <div className="flex items-start justify-between gap-3 mb-5">
+            <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-bg-soft px-3 py-1 text-[11px] font-semibold text-brand-orange">
-                  Custom Splits
+                  Interactive Split
                 </span>
                 <h3 className="mt-3 font-serif-display text-2xl text-brand-ink leading-snug">
-                  Equal, exact, or percentage
+                  Equal, exact, or by shares
                 </h3>
                 <p className="mt-1.5 text-sm text-brand-muted">
-                  Balances update automatically across every currency—no spreadsheet math.
+                  Drag the bill or switch modes—balances recalculate live.
                 </p>
               </div>
               <Link
@@ -249,29 +312,59 @@ export default function FeaturesSection() {
             </div>
 
             <div className="space-y-3 rounded-2xl border border-brand-ink/8 bg-brand-bg-soft/55 p-4">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-brand-muted">
-                <span>Night Market Dinner · $120.00</span>
-                <span className="text-brand-orange">Auto-balanced</span>
-              </div>
-              {SPLIT_MEMBERS.map((m, i) => (
-                <div key={m.name} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-brand-ink">{m.name}</span>
-                    <span className="tabular-nums text-brand-muted">
-                      {m.pct} · <strong className="text-brand-ink">{m.amount}</strong>
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-white">
-                    <motion.div
-                      className={`h-full rounded-full ${m.color}`}
-                      initial={{ width: 0 }}
-                      whileInView={{ width: m.width }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.9, delay: 0.2 + i * 0.12, ease: [0.16, 1, 0.3, 1] }}
-                    />
-                  </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-brand-ink tabular-nums">
+                  Dinner · ${billTotal}.00
+                </span>
+                <div className="flex items-center gap-1 rounded-full bg-white p-0.5 border border-brand-ink/10">
+                  {(["equal", "percent", "shares"] as SplitMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setSplitMode(mode)}
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold capitalize transition-colors ${
+                        splitMode === mode
+                          ? "bg-brand-ink text-white"
+                          : "text-brand-muted hover:text-brand-ink"
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  ))}
                 </div>
-              ))}
+              </div>
+
+              <input
+                type="range"
+                min={60}
+                max={300}
+                step={15}
+                value={billTotal}
+                onChange={(e) => setBillTotal(Number(e.target.value))}
+                aria-label="Simulate bill total"
+                className="w-full accent-brand-orange cursor-pointer h-1.5 bg-white rounded-lg"
+              />
+
+              {splitRows.map((m) => {
+                const dollarAmount = ((billTotal * m.pct) / 100).toFixed(2);
+                return (
+                  <div key={m.name} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-brand-ink">{m.name}</span>
+                      <span className="tabular-nums text-brand-muted">
+                        {m.label} · <strong className="text-brand-ink">${dollarAmount}</strong>
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white">
+                      <motion.div
+                        className={`h-full rounded-full ${m.color}`}
+                        animate={{ width: `${m.pct}%` }}
+                        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </motion.div>
 
@@ -306,7 +399,6 @@ export default function FeaturesSection() {
             </div>
 
             <div className="relative rounded-2xl border border-brand-ink/8 bg-brand-bg-soft/60 p-4 sm:p-5 space-y-2.5">
-              {/* Live presence header */}
               <div className="flex items-center justify-between pb-2 border-b border-brand-ink/8">
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-2.5 w-2.5">
@@ -352,7 +444,6 @@ export default function FeaturesSection() {
                 </div>
               </motion.div>
 
-              {/* Animated typing indicator */}
               <div className="flex items-center gap-2 pl-9 pt-0.5">
                 <div className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1.5 shadow-neu-sm">
                   {[0, 1, 2].map((dot) => (
@@ -391,7 +482,6 @@ export default function FeaturesSection() {
             </Link>
           </div>
 
-          {/* Seamless dual-track horizontal ticker */}
           <div className="relative overflow-hidden py-1">
             <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-brand-ink to-transparent z-10" />
             <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-brand-ink to-transparent z-10" />
