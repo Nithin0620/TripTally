@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Compass, Plane, Sparkles } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 const DUST_MOTES = [
   { left: "12%", bottom: "10%", size: 5, duration: 4.5, delay: 0 },
@@ -52,8 +53,8 @@ export default function FooterSection() {
 
         <div className="grid gap-10 md:grid-cols-4">
           <div>
-            <Link href="/" className="font-serif-display text-3xl font-normal text-brand-ink">
-              TripTally
+            <Link href="/" aria-label="TripTally Home">
+              <BrandLogo tone="dark" size="lg" />
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-brand-muted">
               Curated itineraries, collaborative trip planning, and effortless group expense splitting.
@@ -127,8 +128,9 @@ export default function FooterSection() {
           <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.38em] text-brand-orange/75 mb-1">
             Roam Free · Split Fair
           </p>
-          <span className="font-serif-display uppercase tracking-[0.06em] text-brand-ink/[0.045] whitespace-nowrap leading-none text-[clamp(44px,9vw,136px)]">
-            TripTally
+          <span className="tracking-[-0.03em] text-brand-ink/[0.055] whitespace-nowrap leading-none text-[clamp(48px,9.5vw,142px)] flex items-baseline">
+            <span className="font-sans font-light">Trip</span>
+            <span className="font-serif-display italic font-normal text-brand-orange/[0.11]">Tally</span>
           </span>
         </div>
 
