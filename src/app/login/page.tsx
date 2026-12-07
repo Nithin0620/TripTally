@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
@@ -20,15 +20,29 @@ declare global {
   }
 }
 
+function getPostLoginTarget(): string {
+  if (typeof window === "undefined") return "/dashboard";
+  const redirect = new URLSearchParams(window.location.search).get("redirect");
+  if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
+    return redirect;
+  }
+  return "/dashboard";
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const { login, loginWithGoogle } = useAuth();
+  const { user, loading: authLoading, login, loginWithGoogle } = useAuth();
   const router = useRouter();
   const { toasts, showToast, removeToast } = useToast();
   const googleButtonRef = useRef<HTMLDivElement | null>(null);
   const [verificationEmail, setVerificationEmail] = useState("");
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    router.replace(getPostLoginTarget());
+  }, [authLoading, user, router]);
 
   useGoogleSignIn({
     clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
@@ -39,7 +53,7 @@ export default function LoginPage() {
         showToast(result.error, 'error');
       } else {
         showToast('Welcome back!', 'success');
-        setTimeout(() => router.push('/dashboard'), 800);
+        setTimeout(() => router.push(getPostLoginTarget()), 800);
       }
     },
     onError: (error) => {
@@ -64,7 +78,7 @@ export default function LoginPage() {
         showToast(result.error, 'error');
       } else {
         showToast('Login successful!', 'success');
-        setTimeout(() => router.push('/dashboard'), 800);
+        setTimeout(() => router.push(getPostLoginTarget()), 800);
       }
     } catch {
       showToast('An unexpected error occurred', 'error');

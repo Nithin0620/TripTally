@@ -1,6 +1,6 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createGroq } from '@ai-sdk/groq';
-import { generateText, isStepCount, Output, type ModelMessage, type ToolSet } from 'ai';
+import { generateText, isStepCount, Output, zodSchema, type ModelMessage, type ToolSet } from 'ai';
 import { z } from 'zod';
 import {
   createAIRequestContext,
@@ -90,7 +90,7 @@ export function getAIModelConfigs(groqModelId?: string): AIModelConfig[] {
   if (groqKey) {
     const groq = createGroq({ apiKey: groqKey });
     const modelId =
-      groqModelId?.trim() || process.env.GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile';
+      groqModelId?.trim() || process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-120b';
     configs.push({
       provider: 'groq',
       modelId,
@@ -101,7 +101,7 @@ export function getAIModelConfigs(groqModelId?: string): AIModelConfig[] {
   const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
   if (geminiKey) {
     const google = createGoogleGenerativeAI({ apiKey: geminiKey });
-    const primary = process.env.GEMINI_MODEL?.trim() || 'gemini-2.0-flash';
+    const primary = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
     const fallbacks = (process.env.GEMINI_FALLBACK_MODELS || '')
       .split(',')
       .map((name) => name.trim())
@@ -149,6 +149,19 @@ function isTimeoutError(error: unknown): boolean {
   return name.includes('abort') || message.includes('timeout') || message.includes('timed out');
 }
 
+function isRateLimitError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const status = (error as { statusCode?: number }).statusCode;
+  if (status === 429) return true;
+  const message = error.message.toLowerCase();
+  return (
+    message.includes('rate limit') ||
+    message.includes('tokens per minute') ||
+    message.includes('too many requests') ||
+    message.includes('quota')
+  );
+}
+
 async function runWithFallback<T>(
   run: (model: AIModel, signal: AbortSignal) => Promise<{ data: T; usage?: unknown }>,
   options: AIRunSettings
@@ -162,7 +175,9 @@ async function runWithFallback<T>(
   const retries = options.retries ?? parsePositiveInt(process.env.AI_MAX_RETRIES, 1);
   const errors: unknown[] = [];
 
-  for (const config of configs) {
+  for (let configIndex = 0; configIndex < configs.length; configIndex += 1) {
+    const config = configs[configIndex];
+    const isLastConfig = configIndex === configs.length - 1;
     for (let attempt = 0; attempt <= retries; attempt += 1) {
       const context = createAIRequestContext(options.kind ?? 'ai.request');
       try {
@@ -185,8 +200,12 @@ async function runWithFallback<T>(
       } catch (error) {
         errors.push(error);
         recordAIError(context, error, { provider: config.provider, model: config.modelId });
+        const rateLimited = isRateLimitError(error);
+        if (rateLimited && !isLastConfig) {
+          break;
+        }
         if (attempt < retries) {
-          await delay(250 * 2 ** attempt);
+          await delay((rateLimited ? 2_000 : 250) * 2 ** attempt);
         }
       }
     }
@@ -222,6 +241,51 @@ export async function generateAIText(
   );
 }
 
+type JsonSchemaNode = Record<string, unknown>;
+
+function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function forceAllPropertiesRequired(node: unknown): void {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    for (const item of node) forceAllPropertiesRequired(item);
+    return;
+  }
+  const record = node as JsonSchemaNode;
+  delete record.default;
+
+  const properties = record.properties;
+  if (properties && typeof properties === 'object' && !Array.isArray(properties)) {
+    const keys = Object.keys(properties as JsonSchemaNode);
+    record.required = keys;
+    for (const key of keys) {
+      forceAllPropertiesRequired((properties as JsonSchemaNode)[key]);
+    }
+  }
+
+  for (const key of [
+    'items',
+    'prefixItems',
+    'anyOf',
+    'oneOf',
+    'allOf',
+    'not',
+    '$defs',
+    'definitions',
+  ]) {
+    if (record[key]) forceAllPropertiesRequired(record[key]);
+  }
+}
+
+function createStrictOutputSchema<TSchema extends z.ZodTypeAny>(schema: TSchema) {
+  const base = zodSchema(schema);
+  const jsonSchemaValue = cloneJson(base.jsonSchema);
+  forceAllPropertiesRequired(jsonSchemaValue);
+  return { ...base, jsonSchema: jsonSchemaValue } as typeof base;
+}
+
 export async function generateAIObject<TSchema extends z.ZodTypeAny>(
   options: AIRunOptions & { schema: TSchema; name?: string }
 ): Promise<AIResult<z.infer<TSchema>>> {
@@ -236,11 +300,12 @@ export async function generateAIObject<TSchema extends z.ZodTypeAny>(
         maxRetries: 0,
         abortSignal: signal,
         output: Output.object({
-          schema: options.schema,
+          schema: createStrictOutputSchema(options.schema),
           name: options.name,
         }),
       });
-      return { data: response.output as z.infer<TSchema>, usage: response.usage };
+      const data = options.schema.parse(response.output);
+      return { data, usage: response.usage };
     },
     {
       timeoutMs: options.timeoutMs,
@@ -263,11 +328,12 @@ export async function generateAIVisionObject<TSchema extends z.ZodTypeAny>(
         maxRetries: 0,
         abortSignal: signal,
         output: Output.object({
-          schema: options.schema,
+          schema: createStrictOutputSchema(options.schema),
           name: options.name,
         }),
       });
-      return { data: response.output as z.infer<TSchema>, usage: response.usage };
+      const data = options.schema.parse(response.output);
+      return { data, usage: response.usage };
     },
     {
       timeoutMs: options.timeoutMs,

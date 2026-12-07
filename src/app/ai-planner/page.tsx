@@ -489,7 +489,8 @@ export default function AIPlannerPage() {
           itinerary: result.itinerary,
           transport: result.transport,
           weather: result.weather,
-          startDate: new Date().toISOString().split("T")[0],
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
           currency: result.currency || "INR",
         }),
       });

@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import FooterSection from "@/components/FooterSection";
 import AmbientBackground from "@/components/ui/AmbientBackground";
 import CustomCursor from "@/components/ui/CustomCursor";
+import PageTransitionLoader from "@/components/ui/PageTransitionLoader";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://triptally.app";
 
@@ -53,9 +54,11 @@ export default function RootLayout({
         <AmbientBackground />
         <AuthProvider>
           <div className="relative z-10 min-h-screen overflow-x-hidden">
-            <Navbar />
-            <main>{children}</main>
-            <FooterSection />
+            <PageTransitionLoader>
+              <Navbar />
+              <main>{children}</main>
+              <FooterSection />
+            </PageTransitionLoader>
           </div>
         </AuthProvider>
       </body>

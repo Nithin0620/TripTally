@@ -13,6 +13,7 @@ import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import Modal from "@/components/ui/Modal";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import { tripsApi } from "@/lib/api";
 import { Trip } from "@/types";
 import { CURRENCIES } from "@/utils/currency";
@@ -38,6 +39,8 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterTab, setFilterTab] = useState<"all" | "upcoming" | "past">("all");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showDeleteTripModal, setShowDeleteTripModal] = useState(false);
+  const [deletingTripId, setDeletingTripId] = useState<string | null>(null);
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const { toasts, showToast, removeToast } = useToast();
@@ -73,19 +76,27 @@ export default function DashboardPage() {
     }
   }, [user, loadTrips]);
 
-  const handleDeleteTrip = async (e: React.MouseEvent, tripId: string) => {
+  const handleDeleteTrip = (e: React.MouseEvent, tripId: string) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm("Are you sure you want to delete this trip?")) return;
+    setDeletingTripId(tripId);
+    setShowDeleteTripModal(true);
+  };
 
-    const response = await tripsApi.deleteTrip(tripId);
+  const handleConfirmDeleteTrip = async () => {
+    if (!deletingTripId) return;
+
+    const response = await tripsApi.deleteTrip(deletingTripId);
 
     if (response.error) {
       showToast(response.error, "error");
     } else {
       showToast("Trip deleted successfully", "success");
-      setTrips((prev) => prev.filter((t) => t.id !== tripId));
+      setTrips((prev) => prev.filter((t) => t.id !== deletingTripId));
     }
+
+    setShowDeleteTripModal(false);
+    setDeletingTripId(null);
   };
 
   const now = new Date();
@@ -389,6 +400,20 @@ export default function DashboardPage() {
           showToast("Trip created successfully!", "success");
         }}
         showToast={showToast}
+      />
+
+      {/* Delete Trip Confirmation Modal */}
+      <ConfirmModal
+        isOpen={showDeleteTripModal}
+        onClose={() => {
+          setShowDeleteTripModal(false);
+          setDeletingTripId(null);
+        }}
+        title="Delete Trip"
+        message="Are you sure you want to delete this trip? This cannot be undone."
+        confirmLabel="Delete Trip"
+        variant="destructive"
+        onConfirm={handleConfirmDeleteTrip}
       />
 
       <Toast toasts={toasts} onRemove={removeToast} />

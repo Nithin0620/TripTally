@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loader2, MessageSquareText, Send, Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import RatingStars from '@/components/ratings/RatingStars';
+import ConfirmModal from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { ratingsApi } from '@/lib/api/misc';
 import { Rating, RatingSummary, RatingTargetType } from '@/types';
@@ -37,6 +38,7 @@ export default function ReviewsSection({
   const [review, setReview] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showDeleteReviewModal, setShowDeleteReviewModal] = useState(false);
   const [feedback, setFeedback] = useState('');
 
   const loadRatings = useCallback(async () => {
@@ -89,14 +91,18 @@ export default function ReviewsSection({
     void loadRatings();
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
+    setShowDeleteReviewModal(true);
+  };
+
+  const handleConfirmDeleteReview = async () => {
     const existing = summary.userRating;
     if (!existing) return;
-    if (!window.confirm('Delete your review?')) return;
 
     setDeleting(true);
     const response = await ratingsApi.deleteRating(existing.id);
     setDeleting(false);
+    setShowDeleteReviewModal(false);
 
     if (response.error) {
       setFeedback(response.error);
@@ -110,9 +116,10 @@ export default function ReviewsSection({
   };
 
   return (
-    <section
-      className={`rounded-3xl border border-brand-ink/10 bg-white/90 p-6 shadow-neu-sm sm:p-8 ${className}`}
-    >
+    <>
+      <section
+        className={`rounded-3xl border border-brand-ink/10 bg-white/90 p-6 shadow-neu-sm sm:p-8 ${className}`}
+      >
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-brand-orange/25 bg-brand-orange/10 px-3 py-1 text-[11px] font-bold text-brand-accent-hover">
@@ -287,5 +294,17 @@ export default function ReviewsSection({
         </div>
       )}
     </section>
+
+      <ConfirmModal
+        isOpen={showDeleteReviewModal}
+        onClose={() => setShowDeleteReviewModal(false)}
+        title="Delete Review"
+        message="Delete your review?"
+        confirmLabel="Delete"
+        variant="destructive"
+        loading={deleting}
+        onConfirm={handleConfirmDeleteReview}
+      />
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { expensesApi } from "@/lib/api/expenses";
 import { useToast } from "@/hooks/useToast";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import NeuCard from "@/components/ui/NeuCard";
 import ReceiptUpload from "@/components/expenses/ReceiptUpload";
 import { convertAmount, DEFAULT_CURRENCY, formatAmount } from "@/utils/currency";
@@ -26,6 +27,7 @@ export default function ExpenseCard({
   const { showToast } = useToast();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const currencyCode = expense.currency || baseCurrency || DEFAULT_CURRENCY;
   const convertedAmount =
@@ -33,9 +35,11 @@ export default function ExpenseCard({
       ? convertAmount(expense.amount, currencyCode, expense.exchange_rate, baseCurrency)
       : null;
 
-  const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this expense?")) return;
+  const handleDelete = () => {
+    setShowDeleteModal(true);
+  };
 
+  const handleConfirmDelete = async () => {
     try {
       setIsDeleting(true);
       const { error } = await expensesApi.deleteExpense(expense.id, expense.trip_id);
@@ -47,6 +51,7 @@ export default function ExpenseCard({
       }
     } finally {
       setIsDeleting(false);
+      setShowDeleteModal(false);
     }
   };
 
@@ -256,6 +261,17 @@ export default function ExpenseCard({
           )}
         </AnimatePresence>
       </NeuCard>
+
+      <ConfirmModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Delete Expense"
+        message="Are you sure you want to delete this expense?"
+        confirmLabel="Delete"
+        variant="destructive"
+        loading={isDeleting}
+        onConfirm={handleConfirmDelete}
+      />
     </motion.div>
   );
 }
