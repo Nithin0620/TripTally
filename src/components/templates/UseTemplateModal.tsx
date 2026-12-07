@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, Loader2, MapPin, Sparkles } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Loader2, MapPin, Sparkles } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import NeuInput from '@/components/ui/NeuInput';
@@ -24,7 +24,7 @@ export default function UseTemplateModal({
   onCreated,
 }: UseTemplateModalProps) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -48,6 +48,8 @@ export default function UseTemplateModal({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+
+    if (authLoading) return;
 
     if (!user) {
       router.push(`/login?redirect=${encodeURIComponent('/templates')}`);
@@ -137,6 +139,16 @@ export default function UseTemplateModal({
           </div>
         )}
 
+        {itinerary.length === 0 && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>
+              This blueprint has no stops yet. The trip will be created, but you will need to add
+              activities yourself.
+            </span>
+          </div>
+        )}
+
         {error && (
           <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
             {error}
@@ -153,13 +165,18 @@ export default function UseTemplateModal({
           >
             Cancel
           </Button>
-          <Button type="submit" variant="primary" className="flex-1 gap-1.5" disabled={submitting}>
-            {submitting ? (
+          <Button
+            type="submit"
+            variant="primary"
+            className="flex-1 gap-1.5"
+            disabled={submitting || authLoading}
+          >
+            {submitting || authLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            <span>{submitting ? 'Creating trip...' : 'Create trip'}</span>
+            <span>{submitting ? 'Creating trip...' : authLoading ? 'Checking session...' : 'Create trip'}</span>
           </Button>
         </div>
       </form>
