@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Loader2, Receipt, Sparkles, Upload, X } from "lucide-react";
 import { expensesApi } from "@/lib/api/expenses";
+import { receiptsApi } from "@/lib/api/misc";
 import { tripsApi } from "@/lib/api/trips";
 import { useToast } from "@/hooks/useToast";
 import { CURRENCIES, DEFAULT_CURRENCY, formatAmount } from "@/utils/currency";
@@ -61,6 +63,17 @@ export default function AddExpenseModal({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Receipt OCR state
+  const receiptInputRef = useRef<HTMLInputElement | null>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
+  const [scanningReceipt, setScanningReceipt] = useState(false);
+  const [ocrFilled, setOcrFilled] = useState<{
+    merchant?: string | null;
+    amount?: number | null;
+    date?: string | null;
+  } | null>(null);
 
   useEffect(() => {
     loadTripMembers();
@@ -224,11 +237,101 @@ export default function AddExpenseModal({
         return;
       }
 
+      const createdExpenseId = (response.data as { expense?: { id?: string } })?.expense?.id;
+      if (receiptFile && createdExpenseId) {
+        const uploadRes = await receiptsApi.uploadReceipt(createdExpenseId, tripId, receiptFile);
+        if (uploadRes.error) {
+          showToast("Expense saved, but receipt upload failed", "info");
+        }
+      }
+
       showToast("Expense created successfully", "success");
       onExpenseAdded();
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleReceiptScan = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      showToast("Please upload an image file (JPEG, PNG, WebP)", "error");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Receipt image must be 5 MB or smaller", "error");
+      return;
+    }
+
+    if (receiptPreview) {
+      URL.revokeObjectURL(receiptPreview);
+    }
+    const previewUrl = URL.createObjectURL(file);
+    setReceiptFile(file);
+    setReceiptPreview(previewUrl);
+    setScanningReceipt(true);
+    setOcrFilled(null);
+
+    try {
+      let res: {
+        error?: string;
+        data?: {
+          success: boolean;
+          merchant: string | null;
+          amount: number | null;
+          date: string | null;
+          text: string;
+        };
+      };
+
+      if (typeof receiptsApi?.scanReceipt === "function") {
+        res = await receiptsApi.scanReceipt(file);
+      } else {
+        const formData = new FormData();
+        formData.append("file", file);
+        const response = await fetch("/api/receipts/scan", {
+          method: "POST",
+          body: formData,
+          credentials: "include",
+        });
+        const data = await response.json();
+        res = response.ok
+          ? { data }
+          : { error: data?.error || "Receipt scan failed" };
+      }
+
+      if (res.error || !res.data) {
+        showToast(res.error || "Could not scan receipt", "error");
+        return;
+      }
+
+      const { merchant, amount: scannedAmount, date, text } = res.data;
+      if (merchant) setTitle(merchant);
+      if (scannedAmount && scannedAmount > 0) setAmount(String(scannedAmount));
+      if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        setExpenseDate(date);
+      }
+      if (text && !description.trim()) {
+        setDescription(text.slice(0, 300));
+      }
+
+      setOcrFilled({ merchant, amount: scannedAmount, date });
+
+      if (merchant || scannedAmount) {
+        showToast("Receipt scanned — details auto-filled!", "success");
+      } else {
+        showToast("Receipt attached, but no total/merchant was detected", "info");
+      }
+    } finally {
+      setScanningReceipt(false);
+    }
+  };
+
+  const clearReceipt = () => {
+    if (receiptPreview) URL.revokeObjectURL(receiptPreview);
+    setReceiptFile(null);
+    setReceiptPreview(null);
+    setOcrFilled(null);
+    if (receiptInputRef.current) receiptInputRef.current.value = "";
   };
 
   const toggleMember = (memberId: string) => {
@@ -255,6 +358,87 @@ export default function AddExpenseModal({
         <LoadingState variant="inline" text="Loading trip members..." />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* AI Receipt OCR Scanner */}
+          <div className="rounded-2xl border border-dashed border-brand-orange/35 bg-brand-orange/5 p-4">
+            <input
+              ref={receiptInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleReceiptScan(file);
+              }}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-orange/15 text-brand-accent-hover">
+                  {scanningReceipt ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Receipt className="h-5 w-5" />
+                  )}
+                </div>
+                <div>
+                  <p className="flex items-center gap-1.5 text-sm font-bold text-brand-ink">
+                    <span>Scan Receipt with AI OCR</span>
+                    <Sparkles className="h-3.5 w-3.5 text-brand-orange" />
+                  </p>
+                  <p className="text-xs text-brand-muted">
+                    {scanningReceipt
+                      ? "Extracting merchant, amount, and date..."
+                      : "Upload a receipt photo to auto-fill title, amount, and date."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {receiptFile && (
+                  <button
+                    type="button"
+                    onClick={clearReceipt}
+                    className="inline-flex items-center gap-1 rounded-xl border border-brand-ink/15 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-muted hover:text-brand-ink"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    Remove
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={scanningReceipt}
+                  onClick={() => receiptInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-ink px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-orange disabled:opacity-50"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{receiptFile ? "Rescan" : "Upload Receipt"}</span>
+                </button>
+              </div>
+            </div>
+
+            {receiptPreview && (
+              <div className="mt-3 flex items-center gap-3 rounded-xl border border-brand-ink/10 bg-white p-2.5">
+                <img
+                  src={receiptPreview}
+                  alt="Receipt preview"
+                  className="h-12 w-12 rounded-lg object-cover"
+                />
+                <div className="min-w-0 flex-1 text-xs">
+                  <p className="truncate font-bold text-brand-ink">{receiptFile?.name}</p>
+                  {ocrFilled ? (
+                    <p className="text-brand-emerald font-semibold">
+                      Auto-filled: {[ocrFilled.merchant, ocrFilled.amount ? `${ocrFilled.amount}` : null, ocrFilled.date].filter(Boolean).join(" · ") || "Attached"}
+                    </p>
+                  ) : (
+                    <p className="text-brand-muted">
+                      {scanningReceipt ? "Scanning..." : "Attached to expense"}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Basic Info */}
           <div className="space-y-4">
             <h3 className="font-serif-display text-lg font-normal text-brand-ink">

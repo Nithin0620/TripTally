@@ -137,6 +137,41 @@ export const settlementApi = {
 
 export const receiptsApi = {
   /**
+   * Scan a receipt image with AI OCR without creating a receipt record yet
+   */
+  async scanReceipt(file: File): Promise<
+    ApiResponse<{
+      success: boolean;
+      merchant: string | null;
+      amount: number | null;
+      date: string | null;
+      text: string;
+    }>
+  > {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch('/api/receipts/scan', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        return { error: data.error || 'Receipt scan failed' };
+      }
+
+      return { data };
+    } catch (error) {
+      console.error('Receipt scan error:', error);
+      return { error: error instanceof Error ? error.message : 'Network error' };
+    }
+  },
+
+  /**
    * Upload receipt
    */
   async uploadReceipt(

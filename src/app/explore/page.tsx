@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowRight,
@@ -40,6 +41,7 @@ interface AutocompleteExternalSuggestion {
 }
 
 export default function ExplorePage() {
+  const router = useRouter();
   const [categories, setCategories] = useState<ExploreCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
@@ -194,13 +196,32 @@ export default function ExplorePage() {
     }
   };
 
+  const navigateToGeneratePlace = (name: string) => {
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '-');
+    setLiveOpen(false);
+    router.push(`/explore/${slug}`);
+  };
+
   const handleSearch = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = searchQuery.trim();
-    const hasExactDbMatch = dbMatches.some(
-      (item) => item.name.toLowerCase() === trimmed.toLowerCase()
+    if (trimmed.length < 2) {
+      setSearchError('Please enter at least 2 characters to search.');
+      setSearched(true);
+      return;
+    }
+    const hasDbMatch = dbMatches.some(
+      (item) => item.name.toLowerCase().includes(trimmed.toLowerCase())
     );
-    await executeSearch(trimmed, !hasExactDbMatch && dbMatches.length === 0);
+    if (!hasDbMatch && dbMatches.length === 0) {
+      navigateToGeneratePlace(trimmed);
+      return;
+    }
+    await executeSearch(trimmed, false);
   };
 
   const clearSearch = () => {
@@ -372,7 +393,7 @@ export default function ExplorePage() {
                             <button
                               key={`${suggestion.source}-${suggestion.name}`}
                               type="button"
-                              onClick={() => void executeSearch(suggestion.name, true)}
+                              onClick={() => navigateToGeneratePlace(suggestion.name)}
                               className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-brand-orange/8"
                             >
                               <div className="min-w-0">
@@ -391,7 +412,7 @@ export default function ExplorePage() {
                       {!liveLoading && dbMatches.length === 0 && externalSuggestions.length === 0 && (
                         <button
                           type="button"
-                          onClick={() => void executeSearch(searchQuery.trim(), true)}
+                          onClick={() => navigateToGeneratePlace(searchQuery.trim())}
                           className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-brand-orange/8"
                         >
                           <div>
