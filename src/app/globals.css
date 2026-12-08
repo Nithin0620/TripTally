@@ -1,8 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Gilda+Display&family=Urbanist:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --font-urbanist: 'Urbanist', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-gilda: 'Gilda Display', Georgia, serif;
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --bg-peach: #f7d9c6;
+  --bg-peach-mid: #fbe7da;
+  --bg-peach-soft: #fdf0e7;
+  --ink: #1d1a1c;
+  --ink-muted: #5c5156;
+  --ink-light: #8a7f83;
+  --accent-orange: #f39419;
+  --accent-star: #f7c325;
+  --accent-heart: #ff4d5e;
+}
 
 * {
   margin: 0;
@@ -11,53 +27,104 @@
 }
 
 html {
-  font-family: 'Inter', sans-serif;
-  background-color: #02131B;
-  color: #FFFFFF;
+  background-color: var(--bg-peach);
+  scroll-behavior: smooth;
 }
 
 body {
-  background-color: #02131B;
-  color: #FFFFFF;
+  font-family: var(--font-urbanist), -apple-system, BlinkMacSystemFont, sans-serif;
+  background: linear-gradient(
+    180deg,
+    var(--bg-peach) 0%,
+    var(--bg-peach) 115vh,
+    var(--bg-peach-mid) 175vh,
+    var(--bg-peach-soft) 100%
+  );
+  color: var(--ink);
+  min-height: 100vh;
+  line-height: 1.6;
+  position: relative;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Accent color utilities */
-@layer components {
-  .accent-text {
-    @apply text-[#EFEC07];
-  }
-
-  .accent-border {
-    @apply border-[#EFEC07];
-  }
-
-  .accent-bg {
-    @apply bg-[#EFEC07];
-  }
-
-  .accent-hover {
-    @apply hover:text-[#EFEC07] transition-colors duration-300;
-  }
-
-  .dark-bg-primary {
-    @apply bg-[#02131B];
-  }
-
-  .dark-bg-secondary {
-    @apply bg-[#17394B];
-  }
-
-  .light-text {
-    @apply text-[#FFFFFF];
-  }
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-urbanist), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-/* Custom animations */
-@keyframes fadeIn {
+.font-serif-display {
+  font-family: var(--font-gilda), Georgia, serif;
+}
+
+::selection {
+  background: rgba(243, 148, 25, 0.25);
+  color: var(--ink);
+}
+
+/* ============================================
+   Warm Glass & Soft Surface Utilities
+   ============================================ */
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(29, 26, 28, 0.08);
+  box-shadow: 0 12px 30px rgba(110, 60, 50, 0.12), 0 4px 10px rgba(110, 60, 50, 0.04);
+}
+
+.glass-card-dark {
+  background: rgba(29, 26, 28, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 40px -10px rgba(29, 26, 28, 0.4);
+}
+
+.clean-card {
+  background: #ffffff;
+  border: 1px solid rgba(29, 26, 28, 0.08);
+  border-radius: 1.125rem;
+  box-shadow: 0 10px 28px -4px rgba(110, 60, 50, 0.1);
+  transition: all 0.25s var(--out);
+}
+
+.clean-card:hover {
+  box-shadow: 0 18px 36px -6px rgba(110, 60, 50, 0.16);
+  border-color: rgba(29, 26, 28, 0.14);
+}
+
+.neu-raised {
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(120, 80, 70, 0.12);
+  border: 1px solid rgba(29, 26, 28, 0.08);
+}
+
+.neu-inset {
+  background: #fdf0e7;
+  box-shadow: inset 0 2px 4px rgba(110, 60, 50, 0.06);
+  border: 1px solid rgba(29, 26, 28, 0.08);
+}
+
+.neu-button {
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(110, 60, 50, 0.08);
+  border: 1px solid rgba(29, 26, 28, 0.12);
+  transition: all 0.25s var(--out);
+}
+
+.neu-button:hover {
+  box-shadow: 0 8px 20px rgba(110, 60, 50, 0.14);
+  border-color: rgba(29, 26, 28, 0.25);
+}
+
+@keyframes warmFadeUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(22px);
   }
   to {
     opacity: 1;
@@ -65,34 +132,25 @@ body {
   }
 }
 
-@keyframes accentGlow {
+@keyframes warmGlow {
   0%, 100% {
-    box-shadow: 0 0 20px rgba(239, 236, 7, 0.3);
+    box-shadow: 0 0 0 0 rgba(243, 148, 25, 0);
   }
   50% {
-    box-shadow: 0 0 30px rgba(239, 236, 7, 0.6);
+    box-shadow: 0 0 28px 0 rgba(243, 148, 25, 0.35);
   }
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
+.animate-warm-fade-up {
+  animation: warmFadeUp 0.8s var(--out) both;
+}
+
+.animate-warm-glow {
+  animation: warmGlow 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 1s ease-out;
-}
-
-.animate-accent-glow {
-  animation: accentGlow 2s ease-in-out infinite;
-}
-
-.animate-slide-up {
-  animation: slideUp 0.8s ease-out;
 }
