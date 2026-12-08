@@ -2,6 +2,9 @@ import { createClient } from '@supabase/supabase-js';
 import { Place, ExploreCategory } from '@/types';
 import { NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+const INITIAL_PER_CATEGORY = 6;
+
 export async function GET() {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -44,10 +47,10 @@ export async function GET() {
         .select('*')
         .eq('category', category)
         .order('created_at', { ascending: false })
-        .limit(2);
+        .limit(INITIAL_PER_CATEGORY);
 
       // Get total count for this category
-      const { count, error: countError } = await supabase
+      const { count } = await supabase
         .from('places')
         .select('*', { count: 'exact', head: true })
         .eq('category', category);
@@ -61,16 +64,17 @@ export async function GET() {
         });
       } else {
         const totalCount = count || 0;
-        const fetchedCount = (data as Place[])?.length || 0;
         results.push({
           category: category as any,
           places: (data as Place[]) || [],
-          hasMore: totalCount > 2, // Show "See More" if there are more than 2 places
+          hasMore: totalCount > INITIAL_PER_CATEGORY,
         });
       }
     }
 
-    return NextResponse.json(results);
+    return NextResponse.json(results, {
+      headers: { 'Cache-Control': 'no-store' },
+    });
   } catch (error) {
     console.error('Error in /api/explore/categories:', error);
     return NextResponse.json(

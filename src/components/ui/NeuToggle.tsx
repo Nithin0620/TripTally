@@ -1,7 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
-
 interface NeuToggleProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -16,30 +14,26 @@ export default function NeuToggle({
   disabled = false,
 }: NeuToggleProps) {
   return (
-    <label className={`flex items-center gap-3 ${disabled ? "opacity-50" : "cursor-pointer"}`}>
+    <div className={`flex items-center gap-3 ${disabled ? "opacity-50" : ""}`}>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label || "Toggle"}
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
-        className={`relative inline-flex h-7 w-12 items-center rounded-full transition-all duration-300 ${
+        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-300 ${
           checked ? "neu-toggle-active" : "neu-toggle"
-        }`}
+        } ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
       >
-        <motion.span
-          layout
-          transition={{ type: "spring", stiffness: 500, damping: 30 }}
-          className={`inline-block h-5 w-5 rounded-full shadow-md ${
-            checked
-              ? "translate-x-6 bg-white"
-              : "translate-x-1 bg-white/80"
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-md transition-transform duration-300 ease-out ${
+            checked ? "translate-x-6" : "translate-x-1"
           }`}
         />
       </button>
-      {label && (
-        <span className="text-sm font-medium text-[#0F172A]">{label}</span>
-      )}
-    </label>
+      {label && <span className="text-sm font-medium text-[#0F172A]">{label}</span>}
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,6 +22,7 @@ import AddActivityModal from "@/components/trips/AddActivityModal";
 import TripChatDrawer from "@/components/trips/TripChatDrawer";
 import TripAIAssistantDrawer from "@/components/trips/TripAIAssistantDrawer";
 import InviteLinkModal from "@/components/trips/InviteLinkModal";
+import CreateTemplateModal from "@/components/templates/CreateTemplateModal";
 import ActivityReorderList from "@/components/trips/ActivityReorderList";
 import MembersPanel from "@/components/trips/MembersPanel";
 import ConfirmModal from "@/components/ui/ConfirmModal";
@@ -36,7 +37,7 @@ import {
   settlementApi,
   type TripAISuggestion,
 } from "@/lib/api";
-import { Trip, Activity, Expense, Settlement, TripRole } from "@/types";
+import { Trip, Activity, Expense, Settlement, TripRole, TemplateItineraryItem } from "@/types";
 import { convertAmount, DEFAULT_CURRENCY, formatAmount } from "@/utils/currency";
 import {
   exportExpensesCSV,
@@ -70,10 +71,61 @@ import {
   FileText,
   MessageCircle,
   Sparkles,
-  UserPlus
+  UserPlus,
+  BookmarkPlus
 } from "lucide-react";
 
 type ActivityView = "timeline" | "list" | "reorder";
+
+const MS_PER_DAY = 86_400_000;
+
+function inclusiveDayCount(start?: string | null, end?: string | null): number | undefined {
+  if (!start || !end) return undefined;
+  const startMs = new Date(`${String(start).split("T")[0]}T00:00:00`).getTime();
+  const endMs = new Date(`${String(end).split("T")[0]}T00:00:00`).getTime();
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return undefined;
+  const days = Math.round((endMs - startMs) / MS_PER_DAY) + 1;
+  return days > 0 ? days : undefined;
+}
+
+function buildBlueprintItinerary(
+  activities: Activity[],
+  startDate?: string | null
+): TemplateItineraryItem[] {
+  const startKey = startDate ? String(startDate).split("T")[0] : null;
+  const startMs = startKey ? new Date(`${startKey}T00:00:00`).getTime() : NaN;
+
+  const dateKeys = Array.from(
+    new Set(activities.map((activity) => activity.activity_date.split("T")[0]))
+  ).sort();
+
+  const dateToDay: Record<string, number> = {};
+  dateKeys.forEach((key, index) => {
+    if (Number.isFinite(startMs)) {
+      const dateMs = new Date(`${key}T00:00:00`).getTime();
+      dateToDay[key] = Math.max(1, Math.floor((dateMs - startMs) / MS_PER_DAY) + 1);
+    } else {
+      dateToDay[key] = index + 1;
+    }
+  });
+
+  return [...activities]
+    .sort((a, b) => {
+      const byDate = a.activity_date.localeCompare(b.activity_date);
+      if (byDate !== 0) return byDate;
+      return (a.order_index ?? 0) - (b.order_index ?? 0);
+    })
+    .map((activity) => {
+      const parsed = parseActivityNotes(activity.notes);
+      return {
+        day: dateToDay[activity.activity_date.split("T")[0]] ?? 1,
+        title: activity.title,
+        ...(activity.location ? { location: activity.location } : {}),
+        ...(parsed.category ? { category: parsed.category } : {}),
+        ...(parsed.description ? { notes: parsed.description } : {}),
+      };
+    });
+}
 
 export default function TripDetailsPage() {
   const params = useParams();
@@ -108,6 +160,7 @@ export default function TripDetailsPage() {
   const [showDeleteExpenseModal, setShowDeleteExpenseModal] = useState(false);
   const [deletingExpenseId, setDeletingExpenseId] = useState<string | null>(null);
   const [showEditTrip, setShowEditTrip] = useState(false);
+  const [showCreateTemplate, setShowCreateTemplate] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [filteredExpenses, setFilteredExpenses] = useState<Expense[]>([]);
 
@@ -310,6 +363,9 @@ export default function TripDetailsPage() {
   const canManageTrip = currentUserRole === "owner";
   const canEditTrip = currentUserRole === "owner" || currentUserRole === "editor";
 
+  const blueprintItinerary = buildBlueprintItinerary(activities, trip.start_date);
+  const blueprintDays = inclusiveDayCount(trip.start_date, trip.end_date);
+
   const tabs = [
     { key: "activities" as const, label: "Itinerary Timeline", icon: Calendar },
     { key: "expenses" as const, label: "Expenses & Splits", icon: CreditCard },
@@ -393,6 +449,26 @@ export default function TripDetailsPage() {
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>Invite</span>
               </Button>
+            )}
+            {canEditTrip && (
+              <span
+                title={
+                  activities.length === 0
+                    ? "Add activities to this trip before saving it as a blueprint"
+                    : "Save this trip as a reusable blueprint"
+                }
+                className="inline-flex"
+              >
+                <Button
+                  variant="secondary"
+                  onClick={() => setShowCreateTemplate(true)}
+                  className="gap-1.5 px-3 py-2 text-xs"
+                  disabled={activities.length === 0}
+                >
+                  <BookmarkPlus className="h-3.5 w-3.5" />
+                  <span>Save as Blueprint</span>
+                </Button>
+              </span>
             )}
           </div>
         </div>
@@ -753,14 +829,14 @@ export default function TripDetailsPage() {
               </div>
 
               {/* Sub-tab view toggle: List vs Visual Analytics */}
-              <div className="mb-5 flex w-fit max-w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-brand-ink/10 bg-brand-bg-soft/70 p-1">
+              <div className="mb-5 inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full border border-brand-ink/10 bg-white/70 p-1 shadow-neu-inset-sm backdrop-blur">
                 <button
                   type="button"
                   onClick={() => setExpenseSubTab("list")}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                     expenseSubTab === "list"
-                      ? "bg-white text-brand-ink shadow-neu-sm"
-                      : "text-brand-muted hover:text-brand-ink"
+                      ? "bg-brand-ink text-white shadow-neu-sm"
+                      : "text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
                   }`}
                 >
                   <ListFilter className="h-3.5 w-3.5" />
@@ -769,10 +845,10 @@ export default function TripDetailsPage() {
                 <button
                   type="button"
                   onClick={() => setExpenseSubTab("analytics")}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                     expenseSubTab === "analytics"
-                      ? "bg-white text-brand-ink shadow-neu-sm"
-                      : "text-brand-muted hover:text-brand-ink"
+                      ? "bg-brand-ink text-white shadow-neu-sm"
+                      : "text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
                   }`}
                 >
                   <BarChart3 className="h-3.5 w-3.5" />
@@ -1134,6 +1210,27 @@ export default function TripDetailsPage() {
             tripTitle={trip.title}
             onClose={() => setShowInviteLink(false)}
             showToast={showToast}
+          />
+        )}
+
+        {showCreateTemplate && (
+          <CreateTemplateModal
+            isOpen={showCreateTemplate}
+            onClose={() => setShowCreateTemplate(false)}
+            onTemplateCreated={() => {
+              setShowCreateTemplate(false);
+              showToast("Blueprint published from this trip", "success");
+            }}
+            initialValues={{
+              title: trip.title,
+              location: trip.destination,
+              days: blueprintDays,
+              description: trip.description,
+            }}
+            initialItinerary={blueprintItinerary}
+            itinerarySourceLabel={`${blueprintItinerary.length} stop${
+              blueprintItinerary.length === 1 ? "" : "s"
+            } from this trip`}
           />
         )}
 

@@ -26,7 +26,7 @@ export async function getUnsplashImageForPlace(placeName: string): Promise<Unspl
     return null;
   }
 
-  const query = `${placeName} India travel landscape`;
+  const query = `${placeName} travel landscape`;
 
   const response = await unsplash.search.getPhotos({
     query,
@@ -67,7 +67,7 @@ export async function getUnsplashImagesForPlace(
     return [];
   }
 
-  const query = `${placeName} India travel landscape`;
+  const query = `${placeName} travel landscape`;
 
   const response = await unsplash.search.getPhotos({
     query,

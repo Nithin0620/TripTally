@@ -53,7 +53,11 @@ export default function CategorySection({
       const newPlaces = result?.places || [];
 
       if (newPlaces.length > 0) {
-        setDisplayedPlaces((previous) => [...previous, ...newPlaces]);
+        setDisplayedPlaces((previous) => {
+          const existingIds = new Set(previous.map((p) => p.id));
+          const uniqueNew = newPlaces.filter((p) => !existingIds.has(p.id));
+          return [...previous, ...uniqueNew];
+        });
       }
 
       setHasMore(result?.hasMore ?? false);

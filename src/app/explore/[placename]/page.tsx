@@ -12,6 +12,7 @@ import Button from '@/components/ui/Button';
 import ErrorState from '@/components/ui/ErrorState';
 import Skeleton from '@/components/ui/Skeleton';
 import { getSeasonScore } from '@/lib/ai/ranking';
+import { getPlaceEditorialDetails } from '@/lib/ai/tools/explore';
 import { getOrGeneratePlace, slugToPlaceName } from '@/services/explore.service';
 
 interface PlaceDetailPageProps {
@@ -73,6 +74,29 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
 
   const place = result.place;
   const seasonScore = place.season_scores ? getSeasonScore(place.season_scores) : null;
+  const editorial = await getPlaceEditorialDetails(place.name);
+  const isAiGenerated = !result.cached || place.source === 'ai';
+
+  const historyContent =
+    editorial?.history ||
+    `${place.name} carries a distinctive regional legacy shaped by its architecture, historic neighborhoods, and local heritage.`;
+  const cultureContent =
+    editorial?.culture ||
+    `Daily life in ${place.name} blends regional traditions, seasonal festivals, and local culinary craft.`;
+  const attractionsList =
+    editorial?.topAttractions?.length
+      ? editorial.topAttractions.map((item, idx) => ({
+          ...item,
+          image_placeholder:
+            item.image_placeholder ||
+            place.gallery_images[idx] ||
+            place.hero_image,
+        }))
+      : place.gallery_images.slice(0, 5).map((img, idx) => ({
+          name: `${place.name} Highlight ${idx + 1}`,
+          description: `Notable landmark and scenic spot in ${place.name}.`,
+          image_placeholder: img,
+        }));
 
   return (
     <main className="min-h-screen bg-brand-bg text-brand-ink">
@@ -85,6 +109,15 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
       />
 
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        {isAiGenerated && (
+          <div className="mb-6 flex items-center gap-2.5 rounded-2xl border border-brand-orange/25 bg-brand-orange/10 px-4 py-3 text-xs font-semibold text-brand-accent-hover">
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span>
+              Generated with AI for your search and saved to the TripTally atlas. Details may vary — verify local timings before traveling.
+            </span>
+          </div>
+        )}
+
         <section className="py-14 md:py-20 animate-fadeIn">
           <div className="max-w-3xl">
             <h2 className="mb-5 font-serif-display text-4xl text-brand-ink md:text-5xl">
@@ -99,7 +132,7 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
         <div className="space-y-10">
           <ContentSection
             title="History & Heritage"
-            content={`${place.name} is steeped in rich history and cultural significance. The region has been shaped by centuries of tradition, architectural marvels, and stories that span generations. From ancient temples to historic monuments, every corner tells a tale of the past that continues to inspire visitors from around the world.`}
+            content={historyContent}
             imageUrl={place.gallery_images[0] || place.hero_image}
             imagePosition="left"
             index={0}
@@ -107,7 +140,7 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
 
           <ContentSection
             title="Culture & Traditions"
-            content={`The vibrant culture of ${place.name} is reflected in its festivals, arts, and everyday life. Local traditions passed down through generations create a unique atmosphere that blends ancient wisdom with contemporary energy. Experience authentic cultural performances, traditional cuisine, and the warm hospitality of the local people.`}
+            content={cultureContent}
             imageUrl={place.gallery_images[1] || place.gallery_images[0] || place.hero_image}
             imagePosition="right"
             index={1}
@@ -115,7 +148,7 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
 
           <ContentSection
             title="Unique Experiences"
-            content={`Beyond the typical tourist attractions, ${place.name} offers unique experiences that connect you deeply with the destination. From sunrise rituals at sacred sites to adventure activities in pristine nature, every moment is crafted to create lasting memories and genuine connections with the place and its people.`}
+            content={`Explore ${place.name} at its best during ${place.best_time_to_visit || 'the ideal travel season'} with an average budget of ${place.avg_budget || 'flexible local rates'} over ${place.travel_duration || '2–4 days'}.`}
             imageUrl={place.gallery_images[2] || place.gallery_images[0] || place.hero_image}
             imagePosition="left"
             index={2}
@@ -123,11 +156,7 @@ async function PlaceDetailContent({ placename }: { placename: string }) {
         </div>
 
         <AttractionsSection
-          attractions={place.gallery_images.slice(0, 5).map((img, idx) => ({
-            name: `Attraction ${idx + 1}`,
-            description: 'A must-visit destination',
-            image_placeholder: img,
-          }))}
+          attractions={attractionsList}
           placeName={place.name}
         />
 
