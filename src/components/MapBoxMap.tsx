@@ -11,6 +11,7 @@ import {
   MapPin,
   Sparkles,
   Wallet,
+  X,
 } from 'lucide-react';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
@@ -47,8 +48,47 @@ export default function MapBoxMap() {
   const [placesError, setPlacesError] = useState('');
   const [placeCount, setPlaceCount] = useState(0);
   const [hoveredPlace, setHoveredPlace] = useState<MapPlace | null>(null);
+  const [resolvedHoverImage, setResolvedHoverImage] = useState<string | null>(null);
+  const [hoverImageLoading, setHoverImageLoading] = useState(false);
 
   const router = useRouter();
+
+  // Lazily resolve a real photo if the hovered place doesn't have one yet
+  useEffect(() => {
+    if (!hoveredPlace) {
+      setResolvedHoverImage(null);
+      setHoverImageLoading(false);
+      return;
+    }
+
+    if (hoveredPlace.hero_image) {
+      setResolvedHoverImage(hoveredPlace.hero_image);
+      setHoverImageLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setResolvedHoverImage(null);
+    setHoverImageLoading(true);
+
+    fetch(`/api/explore/place-image?q=${encodeURIComponent(hoveredPlace.name)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { url?: string | null } | null) => {
+        if (!cancelled) {
+          setResolvedHoverImage(data?.url || null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setResolvedHoverImage(null);
+      })
+      .finally(() => {
+        if (!cancelled) setHoverImageLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hoveredPlace]);
 
   const navigateToExplore = (placeName: string) => {
     router.push(`/explore/${toExploreSlug(placeName)}`);
@@ -107,9 +147,9 @@ export default function MapBoxMap() {
 
       map.addControl(
         new mapboxgl.NavigationControl({ showCompass: true, showZoom: true }),
-        'top-right'
+        'bottom-right'
       );
-      map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
+      map.addControl(new mapboxgl.FullscreenControl(), 'bottom-right');
 
       let markers: any[] = [];
 
@@ -159,11 +199,12 @@ export default function MapBoxMap() {
             });
 
             markerElement.addEventListener('mouseleave', () => {
+              if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
               hoverTimeoutRef.current = setTimeout(() => {
                 setHoveredPlace((current) =>
                   current?.name === place.name ? null : current
                 );
-              }, 180);
+              }, 2000);
             });
 
             markerElement.addEventListener('click', (event: MouseEvent) => {
@@ -187,6 +228,10 @@ export default function MapBoxMap() {
         if (cancelled) return;
         setMapReady(true);
         void addMarkers();
+      });
+
+      map.on('click', () => {
+        setHoveredPlace(null);
       });
 
       return () => {
@@ -249,22 +294,23 @@ export default function MapBoxMap() {
         </div>
       )}
 
-      {/* Rich Hover Modal Card */}
+      {/* Rich Hover Modal Card (Top-Right) */}
       <AnimatePresence>
         {hoveredPlace && (
           <motion.div
             key={hoveredPlace.name}
-            initial={{ opacity: 0, y: 12, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
+            initial={{ opacity: 0, x: 14, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 10, y: -4, scale: 0.97 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
             onMouseEnter={() => {
               if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
             }}
             onMouseLeave={() => {
+              if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
               hoverTimeoutRef.current = setTimeout(() => {
                 setHoveredPlace(null);
-              }, 150);
+              }, 2000);
             }}
             onClick={() => navigateToExplore(hoveredPlace.name)}
             role="button"
@@ -275,51 +321,67 @@ export default function MapBoxMap() {
                 navigateToExplore(hoveredPlace.name);
               }
             }}
-            className="absolute bottom-4 left-4 right-4 z-30 cursor-pointer overflow-hidden rounded-2xl border border-brand-ink/12 bg-white/98 shadow-card-hover backdrop-blur-md transition hover:border-brand-orange/40 sm:right-auto sm:w-80"
+            className="absolute left-4 right-4 top-4 z-30 cursor-pointer overflow-hidden rounded-3xl border border-white/60 bg-white/95 shadow-2xl ring-1 ring-brand-ink/10 backdrop-blur-xl transition-all hover:ring-brand-orange/40 sm:left-auto sm:w-[340px]"
           >
-            {hoveredPlace.hero_image && (
-              <div className="relative h-36 w-full overflow-hidden bg-brand-bg-mid">
+            <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-brand-bg-soft via-brand-sand/40 to-brand-bg-mid">
+              <button
+                type="button"
+                aria-label="Close destination preview"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setHoveredPlace(null);
+                }}
+                className="absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-brand-ink/55 text-white backdrop-blur-md transition hover:bg-brand-ink/80"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+              {hoverImageLoading ? (
+                <div className="flex h-full w-full animate-pulse items-center justify-center bg-brand-bg-mid/70">
+                  <Loader2 className="h-5 w-5 animate-spin text-brand-orange" />
+                </div>
+              ) : resolvedHoverImage ? (
                 <img
-                  src={hoveredPlace.hero_image}
+                  src={resolvedHoverImage}
                   alt={hoveredPlace.name}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/80 via-brand-ink/15 to-transparent" />
-                <div className="absolute left-3 top-3 flex items-center gap-1.5">
-                  {hoveredPlace.category && (
-                    <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-brand-ink backdrop-blur-sm">
-                      {hoveredPlace.category}
-                    </span>
-                  )}
-                  {hoveredPlace.source === 'ai' && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-star/95 px-2 py-0.5 text-[10px] font-black text-brand-ink">
-                      <Sparkles className="h-2.5 w-2.5" />
-                      AI
-                    </span>
-                  )}
-                </div>
-                <div className="absolute inset-x-3 bottom-2.5 text-white">
-                  <h3 className="text-base font-black leading-tight">{hoveredPlace.name}</h3>
-                  {hoveredPlace.state && (
-                    <p className="flex items-center gap-1 text-[11px] font-semibold text-white/85">
-                      <MapPin className="h-3 w-3 text-brand-star" />
-                      {hoveredPlace.state}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div className="p-3.5">
-              {!hoveredPlace.hero_image && (
-                <div className="mb-1.5">
-                  <h3 className="text-base font-black text-brand-ink">{hoveredPlace.name}</h3>
-                  {hoveredPlace.state && (
-                    <p className="text-xs font-semibold text-brand-muted">{hoveredPlace.state}</p>
-                  )}
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-brand-muted">
+                  <MapPin className="h-7 w-7 text-brand-orange/70" />
+                  <span className="text-[11px] font-semibold">Destination Preview</span>
                 </div>
               )}
 
+              <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/85 via-brand-ink/20 to-transparent" />
+
+              <div className="absolute left-3.5 top-3.5 flex items-center gap-1.5">
+                {hoveredPlace.category && (
+                  <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-ink shadow-sm backdrop-blur-sm">
+                    {hoveredPlace.category}
+                  </span>
+                )}
+                {hoveredPlace.source === 'ai' && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-star px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-brand-ink shadow-sm">
+                    <Sparkles className="h-2.5 w-2.5" />
+                    AI
+                  </span>
+                )}
+              </div>
+
+              <div className="absolute inset-x-4 bottom-3 text-white">
+                <h3 className="font-serif-display text-xl font-bold leading-tight drop-shadow-sm">
+                  {hoveredPlace.name}
+                </h3>
+                {hoveredPlace.state && (
+                  <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-white/85">
+                    <MapPin className="h-3 w-3 text-brand-star" />
+                    <span>{hoveredPlace.state}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-3 p-4">
               {hoveredPlace.description && (
                 <p className="line-clamp-2 text-xs leading-relaxed text-brand-muted">
                   {hoveredPlace.description}
@@ -327,15 +389,15 @@ export default function MapBoxMap() {
               )}
 
               {(hoveredPlace.avg_budget || hoveredPlace.travel_duration) && (
-                <div className="mt-2.5 flex flex-wrap gap-3 text-[11px] font-semibold text-brand-ink/80">
+                <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-brand-ink">
                   {hoveredPlace.avg_budget && (
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-bg-soft px-2.5 py-1">
                       <Wallet className="h-3 w-3 text-brand-orange" />
                       {hoveredPlace.avg_budget}
                     </span>
                   )}
                   {hoveredPlace.travel_duration && (
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-bg-soft px-2.5 py-1">
                       <Clock className="h-3 w-3 text-brand-emerald" />
                       {hoveredPlace.travel_duration}
                     </span>
@@ -343,8 +405,8 @@ export default function MapBoxMap() {
                 </div>
               )}
 
-              <div className="mt-3 flex items-center justify-between border-t border-brand-ink/8 pt-2.5 text-xs font-bold text-brand-accent-hover">
-                <span>Open Explore Guide</span>
+              <div className="flex items-center justify-between rounded-2xl bg-brand-ink px-4 py-2.5 text-xs font-bold text-white transition hover:bg-brand-orange">
+                <span>Explore Destination Guide</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </div>
             </div>

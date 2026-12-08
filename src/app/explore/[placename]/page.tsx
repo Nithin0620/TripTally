@@ -13,7 +13,9 @@ import ErrorState from '@/components/ui/ErrorState';
 import Skeleton from '@/components/ui/Skeleton';
 import { getSeasonScore } from '@/lib/ai/ranking';
 import { getPlaceEditorialDetails } from '@/lib/ai/tools/explore';
-import { getOrGeneratePlace, slugToPlaceName } from '@/services/explore.service';
+import { getPlaceByName } from '@/lib/explore-db';
+import { slugToPlaceName } from '@/services/explore.service';
+import PlaceGenerationView from '@/components/explore/PlaceGenerationView';
 
 interface PlaceDetailPageProps {
   params: {
@@ -66,16 +68,16 @@ function PlaceErrorState({ placeName }: { placeName: string }) {
 }
 
 async function PlaceDetailContent({ placename }: { placename: string }) {
-  const result = await getOrGeneratePlace(placename);
+  const existingPlace = await getPlaceByName(placename);
 
-  if (!result.success || !result.place) {
-    return <PlaceErrorState placeName={slugToPlaceName(placename)} />;
+  if (!existingPlace) {
+    return <PlaceGenerationView placeName={slugToPlaceName(placename)} />;
   }
 
-  const place = result.place;
+  const place = existingPlace;
   const seasonScore = place.season_scores ? getSeasonScore(place.season_scores) : null;
   const editorial = await getPlaceEditorialDetails(place.name);
-  const isAiGenerated = !result.cached || place.source === 'ai';
+  const isAiGenerated = place.source === 'ai';
 
   const historyContent =
     editorial?.history ||

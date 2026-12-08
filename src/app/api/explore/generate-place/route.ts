@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { recordPlaceInteraction } from '@/lib/ai/persistence';
 import { safeErrorMessage } from '@/lib/ai/provider';
 import { createRateLimiter } from '@/lib/ai/rate-limit';
-import { getOrCreatePlaceGuide } from '@/lib/ai/tools/explore';
+import { getOrCreatePlaceGuide, getPlaceEditorialDetails } from '@/lib/ai/tools/explore';
 import { authenticateUser } from '@/middleware/auth';
 
 const generatePlaceRequestSchema = z.object({
@@ -64,9 +64,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const editorial = await getPlaceEditorialDetails(result.data.name);
+
     return NextResponse.json(
       {
         place: result.data,
+        editorial,
         cached: result.cached,
         success: true,
       },
