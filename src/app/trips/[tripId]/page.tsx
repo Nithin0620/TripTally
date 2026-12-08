@@ -829,14 +829,14 @@ export default function TripDetailsPage() {
               </div>
 
               {/* Sub-tab view toggle: List vs Visual Analytics */}
-              <div className="mb-5 flex w-fit max-w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-brand-ink/10 bg-brand-bg-soft/70 p-1">
+              <div className="mb-5 inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full border border-brand-ink/10 bg-white/70 p-1 shadow-neu-inset-sm backdrop-blur">
                 <button
                   type="button"
                   onClick={() => setExpenseSubTab("list")}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                     expenseSubTab === "list"
-                      ? "bg-white text-brand-ink shadow-neu-sm"
-                      : "text-brand-muted hover:text-brand-ink"
+                      ? "bg-brand-ink text-white shadow-neu-sm"
+                      : "text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
                   }`}
                 >
                   <ListFilter className="h-3.5 w-3.5" />
@@ -845,10 +845,10 @@ export default function TripDetailsPage() {
                 <button
                   type="button"
                   onClick={() => setExpenseSubTab("analytics")}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                     expenseSubTab === "analytics"
-                      ? "bg-white text-brand-ink shadow-neu-sm"
-                      : "text-brand-muted hover:text-brand-ink"
+                      ? "bg-brand-ink text-white shadow-neu-sm"
+                      : "text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
                   }`}
                 >
                   <BarChart3 className="h-3.5 w-3.5" />

@@ -322,6 +322,8 @@ export interface Place {
   created_at: string;
   updated_at?: string;
   source?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   sustainability_score?: number | null;
   season_scores?: Record<string, number>;
 }

@@ -2,25 +2,57 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  AlertCircle,
+  ArrowRight,
+  Clock,
+  Loader2,
+  MapPin,
+  Sparkles,
+  Wallet,
+} from 'lucide-react';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { INDIA_CENTER, MAPBOX_STYLE } from '@/lib/mapbox';
 
-type FamousPlace = {
+type MapPlace = {
   name: string;
   description: string;
   coordinates: [number, number];
+  state?: string;
+  category?: string;
+  hero_image?: string;
+  avg_budget?: string;
+  travel_duration?: string;
+  source?: string;
 };
+
+function toExploreSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-');
+}
 
 export default function MapBoxMap() {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
+  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   const [mapError, setMapError] = useState('');
   const [mapReady, setMapReady] = useState(false);
   const [placesLoading, setPlacesLoading] = useState(false);
   const [placesError, setPlacesError] = useState('');
+  const [placeCount, setPlaceCount] = useState(0);
+  const [hoveredPlace, setHoveredPlace] = useState<MapPlace | null>(null);
+
   const router = useRouter();
+
+  const navigateToExplore = (placeName: string) => {
+    router.push(`/explore/${toExploreSlug(placeName)}`);
+  };
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -35,7 +67,9 @@ export default function MapBoxMap() {
       const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
       if (!token) {
-        setMapError('Mapbox is not configured. Add NEXT_PUBLIC_MAPBOX_TOKEN to your environment variables.');
+        setMapError(
+          'Mapbox is not configured. Add NEXT_PUBLIC_MAPBOX_TOKEN to your environment variables.'
+        );
         return;
       }
 
@@ -87,104 +121,54 @@ export default function MapBoxMap() {
           const response = await fetch('/api/explore/famous-places', { cache: 'no-store' });
 
           if (!response.ok) {
-            throw new Error('Failed to load famous places');
+            throw new Error('Failed to load places');
           }
 
-          const data = (await response.json()) as { places?: FamousPlace[] };
+          const data = (await response.json()) as { places?: MapPlace[] };
           const places = (data.places || []).filter(
             (place) =>
               place &&
               place.name &&
-              place.description &&
               place.coordinates &&
               place.coordinates.length === 2
           );
 
+          if (!cancelled) {
+            setPlaceCount(places.length);
+          }
+
           markers = places.map((place) => {
             const markerElement = document.createElement('div');
             markerElement.className = 'triptally-map-marker cursor-pointer';
-
-            const popupContent = document.createElement('div');
-            popupContent.className = 'triptally-map-popup';
-
-            const title = document.createElement('h3');
-            title.className = 'triptally-map-popup-title';
-            title.textContent = place.name;
-
-            const description = document.createElement('p');
-            description.className = 'triptally-map-popup-description';
-            description.textContent = place.description;
-
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'triptally-map-popup-button';
-            button.textContent = 'Explore';
-            button.addEventListener('click', () => {
-              const slug = place.name
-                .toLowerCase()
-                .replace(/[^a-z0-9\s-]/g, '')
-                .replace(/\s+/g, '-');
-              router.push(`/explore/${slug}`);
-            });
-
-            const closeButton = document.createElement('button');
-            closeButton.type = 'button';
-            closeButton.className = 'triptally-map-popup-close';
-            closeButton.textContent = '✕';
-            closeButton.addEventListener('click', (event) => {
-              event.stopPropagation();
-              popup.remove();
-              isPinned = false;
-            });
-
-            popupContent.appendChild(closeButton);
-            popupContent.appendChild(title);
-            popupContent.appendChild(description);
-            popupContent.appendChild(button);
-
-            const popup = new mapboxgl.Popup({
-              closeButton: false,
-              closeOnClick: false,
-              offset: 30,
-              anchor: 'top',
-            }).setDOMContent(popupContent);
+            markerElement.style.width = '20px';
+            markerElement.style.height = '20px';
+            markerElement.style.borderRadius = '9999px';
+            markerElement.style.backgroundColor =
+              place.source === 'ai' ? '#f59e0b' : '#ff6b35';
+            markerElement.style.border = '3px solid #ffffff';
+            markerElement.style.boxShadow = '0 4px 12px rgba(26, 20, 24, 0.35)';
+            markerElement.title = place.name;
 
             const marker = new mapboxgl.Marker({ element: markerElement, anchor: 'center' })
               .setLngLat(place.coordinates)
               .addTo(map);
 
-            let hoverTimeout: NodeJS.Timeout | null = null;
-            let isPinned = false;
-
             markerElement.addEventListener('mouseenter', () => {
-              if (hoverTimeout) clearTimeout(hoverTimeout);
-              popup.setLngLat(place.coordinates).addTo(map);
+              if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+              setHoveredPlace(place);
             });
 
             markerElement.addEventListener('mouseleave', () => {
-              hoverTimeout = setTimeout(() => {
-                if (!isPinned) {
-                  popup.remove();
-                }
-              }, 100);
+              hoverTimeoutRef.current = setTimeout(() => {
+                setHoveredPlace((current) =>
+                  current?.name === place.name ? null : current
+                );
+              }, 180);
             });
 
-            markerElement.addEventListener('click', () => {
-              if (hoverTimeout) clearTimeout(hoverTimeout);
-              isPinned = true;
-              popup.setLngLat(place.coordinates).addTo(map);
-            });
-
-            popup.getElement()?.addEventListener('mouseenter', () => {
-              if (hoverTimeout) clearTimeout(hoverTimeout);
-            });
-
-            popup.getElement()?.addEventListener('mouseleave', () => {
-              hoverTimeout = setTimeout(() => {
-                if (!isPinned) {
-                  popup.remove();
-                }
-              }, 100);
+            markerElement.addEventListener('click', (event: MouseEvent) => {
+              event.stopPropagation();
+              router.push(`/explore/${toExploreSlug(place.name)}`);
             });
 
             return marker;
@@ -206,6 +190,7 @@ export default function MapBoxMap() {
       });
 
       return () => {
+        if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
         markers.forEach((marker) => marker.remove());
         map.remove();
         mapRef.current = null;
@@ -251,11 +236,121 @@ export default function MapBoxMap() {
       )}
 
       {placesLoading && mapReady && (
-        <div className="pointer-events-none absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-brand-ink/10 bg-white/90 px-3.5 py-2 text-xs font-semibold text-brand-muted shadow-neu-sm backdrop-blur-md">
+        <div className="pointer-events-none absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-brand-ink/10 bg-white/95 px-3.5 py-2 text-xs font-semibold text-brand-muted shadow-neu-sm backdrop-blur-md">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-orange" />
           Loading destinations...
         </div>
       )}
+
+      {!placesLoading && mapReady && placeCount > 0 && (
+        <div className="pointer-events-none absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-brand-ink/10 bg-white/95 px-3.5 py-1.5 text-xs font-bold text-brand-ink shadow-neu-sm backdrop-blur-md">
+          <MapPin className="h-3.5 w-3.5 text-brand-orange" />
+          <span>{placeCount} Destinations Pinned</span>
+        </div>
+      )}
+
+      {/* Rich Hover Modal Card */}
+      <AnimatePresence>
+        {hoveredPlace && (
+          <motion.div
+            key={hoveredPlace.name}
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            onMouseEnter={() => {
+              if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+            }}
+            onMouseLeave={() => {
+              hoverTimeoutRef.current = setTimeout(() => {
+                setHoveredPlace(null);
+              }, 150);
+            }}
+            onClick={() => navigateToExplore(hoveredPlace.name)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigateToExplore(hoveredPlace.name);
+              }
+            }}
+            className="absolute bottom-4 left-4 right-4 z-30 cursor-pointer overflow-hidden rounded-2xl border border-brand-ink/12 bg-white/98 shadow-card-hover backdrop-blur-md transition hover:border-brand-orange/40 sm:right-auto sm:w-80"
+          >
+            {hoveredPlace.hero_image && (
+              <div className="relative h-36 w-full overflow-hidden bg-brand-bg-mid">
+                <img
+                  src={hoveredPlace.hero_image}
+                  alt={hoveredPlace.name}
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/80 via-brand-ink/15 to-transparent" />
+                <div className="absolute left-3 top-3 flex items-center gap-1.5">
+                  {hoveredPlace.category && (
+                    <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-brand-ink backdrop-blur-sm">
+                      {hoveredPlace.category}
+                    </span>
+                  )}
+                  {hoveredPlace.source === 'ai' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-star/95 px-2 py-0.5 text-[10px] font-black text-brand-ink">
+                      <Sparkles className="h-2.5 w-2.5" />
+                      AI
+                    </span>
+                  )}
+                </div>
+                <div className="absolute inset-x-3 bottom-2.5 text-white">
+                  <h3 className="text-base font-black leading-tight">{hoveredPlace.name}</h3>
+                  {hoveredPlace.state && (
+                    <p className="flex items-center gap-1 text-[11px] font-semibold text-white/85">
+                      <MapPin className="h-3 w-3 text-brand-star" />
+                      {hoveredPlace.state}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="p-3.5">
+              {!hoveredPlace.hero_image && (
+                <div className="mb-1.5">
+                  <h3 className="text-base font-black text-brand-ink">{hoveredPlace.name}</h3>
+                  {hoveredPlace.state && (
+                    <p className="text-xs font-semibold text-brand-muted">{hoveredPlace.state}</p>
+                  )}
+                </div>
+              )}
+
+              {hoveredPlace.description && (
+                <p className="line-clamp-2 text-xs leading-relaxed text-brand-muted">
+                  {hoveredPlace.description}
+                </p>
+              )}
+
+              {(hoveredPlace.avg_budget || hoveredPlace.travel_duration) && (
+                <div className="mt-2.5 flex flex-wrap gap-3 text-[11px] font-semibold text-brand-ink/80">
+                  {hoveredPlace.avg_budget && (
+                    <span className="inline-flex items-center gap-1">
+                      <Wallet className="h-3 w-3 text-brand-orange" />
+                      {hoveredPlace.avg_budget}
+                    </span>
+                  )}
+                  {hoveredPlace.travel_duration && (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3 text-brand-emerald" />
+                      {hoveredPlace.travel_duration}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-3 flex items-center justify-between border-t border-brand-ink/8 pt-2.5 text-xs font-bold text-brand-accent-hover">
+                <span>Open Explore Guide</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {placesError && mapReady && (
         <div

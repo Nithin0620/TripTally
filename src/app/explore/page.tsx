@@ -1,14 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertCircle,
   ArrowRight,
   Compass,
+  Database,
+  Globe,
   Loader2,
   MapPin,
   Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import CategorySection from '@/components/explore/CategorySection';
 import PlaceCard from '@/components/explore/PlaceCard';
@@ -19,18 +23,43 @@ import LoadingState from '@/components/ui/LoadingState';
 import Skeleton from '@/components/ui/Skeleton';
 import { ExploreCategory, Place, PlacesApiResponse, SearchApiResponse } from '@/types';
 
+interface AutocompleteDbMatch {
+  id: string;
+  name: string;
+  state: string;
+  category: string;
+  hero_image: string;
+  avg_budget: string;
+  travel_duration: string;
+}
+
+interface AutocompleteExternalSuggestion {
+  name: string;
+  subtitle: string;
+  source: 'google' | 'mapbox' | 'wikipedia';
+}
+
 export default function ExplorePage() {
   const [categories, setCategories] = useState<ExploreCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
+  const [generatingPlaceName, setGeneratingPlaceName] = useState<string | null>(null);
   const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [searchMessage, setSearchMessage] = useState('');
   const [searchError, setSearchError] = useState('');
   const [searchSource, setSearchSource] = useState<'database' | 'ai' | null>(null);
   const [searched, setSearched] = useState(false);
+
+  // Live autocomplete state
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false);
+  const [dbMatches, setDbMatches] = useState<AutocompleteDbMatch[]>([]);
+  const [externalSuggestions, setExternalSuggestions] = useState<AutocompleteExternalSuggestion[]>([]);
+  const searchWrapperRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +69,7 @@ export default function ExplorePage() {
       setCategoriesError('');
 
       try {
-        const response = await fetch('/api/explore/categories');
+        const response = await fetch('/api/explore/categories', { cache: 'no-store' });
         if (!response.ok) throw new Error('Failed to fetch categories');
         const data = (await response.json()) as ExploreCategory[];
         if (!cancelled) setCategories(data);
@@ -63,12 +92,66 @@ export default function ExplorePage() {
     };
   }, [reloadToken]);
 
-  const handleSearch = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  // Close live dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        searchWrapperRef.current &&
+        !searchWrapperRef.current.contains(event.target as Node)
+      ) {
+        setLiveOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
-    const trimmedQuery = searchQuery.trim();
+  // Debounced live autocomplete as user types
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setDbMatches([]);
+      setExternalSuggestions([]);
+      setLiveLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLiveLoading(true);
+      try {
+        const response = await fetch(
+          `/api/explore/autocomplete?q=${encodeURIComponent(trimmed)}`,
+          { signal: controller.signal }
+        );
+        if (!response.ok) return;
+        const data = (await response.json()) as {
+          dbMatches?: AutocompleteDbMatch[];
+          externalSuggestions?: AutocompleteExternalSuggestion[];
+        };
+        setDbMatches(data.dbMatches || []);
+        setExternalSuggestions(data.externalSuggestions || []);
+        setLiveOpen(true);
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          console.error('Autocomplete error:', err);
+        }
+      } finally {
+        setLiveLoading(false);
+      }
+    }, 240);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery]);
+
+  const executeSearch = async (queryOverride?: string, expectAi = false) => {
+    const trimmedQuery = (queryOverride ?? searchQuery).trim();
     setSearchError('');
     setSearched(true);
+    setLiveOpen(false);
 
     if (trimmedQuery.length < 2) {
       setSearchResults([]);
@@ -78,7 +161,9 @@ export default function ExplorePage() {
       return;
     }
 
+    setSearchQuery(trimmedQuery);
     setSearchLoading(true);
+    setGeneratingPlaceName(expectAi ? trimmedQuery : null);
     setSearchMessage('');
     setSearchResults([]);
     setSearchSource(null);
@@ -97,12 +182,25 @@ export default function ExplorePage() {
       setSearchMessage(
         data.message || (data.data?.length ? 'Search complete.' : 'No places found.')
       );
+      if (data.source === 'ai' && (data.data?.length ?? 0) > 0) {
+        setReloadToken((token) => token + 1);
+      }
     } catch (error) {
       console.error('Search failed:', error);
       setSearchError('Search failed. Please try again.');
     } finally {
       setSearchLoading(false);
+      setGeneratingPlaceName(null);
     }
+  };
+
+  const handleSearch = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = searchQuery.trim();
+    const hasExactDbMatch = dbMatches.some(
+      (item) => item.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    await executeSearch(trimmed, !hasExactDbMatch && dbMatches.length === 0);
   };
 
   const clearSearch = () => {
@@ -112,6 +210,10 @@ export default function ExplorePage() {
     setSearchError('');
     setSearchSource(null);
     setSearched(false);
+    setDbMatches([]);
+    setExternalSuggestions([]);
+    setLiveOpen(false);
+    setGeneratingPlaceName(null);
   };
 
   return (
@@ -127,8 +229,8 @@ export default function ExplorePage() {
               Explore Extraordinary Places
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-brand-muted sm:text-base">
-              From alpine mountain passes to secluded coastal retreats. Discover handpicked
-              destinations with AI-generated travel guides.
+              From alpine mountain passes to secluded coastal retreats. Search any destination
+              worldwide — instant from our atlas or generated live with AI and real photos.
             </p>
           </div>
 
@@ -148,54 +250,213 @@ export default function ExplorePage() {
           </div>
         </div>
 
-        <div className="mt-8">
-          <form onSubmit={handleSearch} className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-light" />
+        {/* ── Search Bar ── */}
+        <div className="mt-10" ref={searchWrapperRef}>
+          <form onSubmit={handleSearch}>
+            <div className="relative flex items-center gap-2 rounded-2xl border border-brand-ink/10 bg-white px-3 py-2 shadow-neu transition-shadow focus-within:shadow-neu-lg focus-within:border-brand-orange/40">
+              {/* Icon */}
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-orange/10">
+                {liveLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-brand-orange" />
+                ) : (
+                  <Search className="h-4 w-4 text-brand-orange" />
+                )}
+              </div>
+
+              {/* Input */}
               <input
                 value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search any destination worldwide (e.g., Zermatt, Kyoto, Amalfi)..."
-                className="w-full rounded-2xl border border-brand-ink/12 bg-white py-3 pl-11 pr-4 text-sm font-medium text-brand-ink shadow-neu-sm transition placeholder:text-brand-light focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20"
+                onFocus={() => {
+                  if (searchQuery.trim().length >= 2) setLiveOpen(true);
+                }}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  if (event.target.value.trim().length >= 2) {
+                    setLiveOpen(true);
+                  } else {
+                    setLiveOpen(false);
+                  }
+                }}
+                placeholder="Search any destination worldwide — Zermatt, Kyoto, Amalfi..."
+                className="min-w-0 flex-1 bg-transparent py-1.5 text-sm font-medium text-brand-ink outline-none placeholder:text-brand-light"
               />
-            </div>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={searchLoading}
-              className="shrink-0 gap-2 rounded-2xl px-6 py-3 text-xs"
-            >
-              {searchLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Search className="h-4 w-4" />
+
+              {/* Clear */}
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  aria-label="Clear"
+                  className="shrink-0 rounded-lg p-1.5 text-brand-light transition hover:bg-brand-ink/5 hover:text-brand-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               )}
-              <span>{searchLoading ? 'Searching...' : 'Search Atlas'}</span>
-            </Button>
+
+              {/* Divider */}
+              <span className="hidden h-5 w-px shrink-0 bg-brand-ink/12 sm:block" />
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={searchLoading}
+                className="hidden shrink-0 items-center gap-2 rounded-xl bg-brand-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-ink/85 disabled:opacity-60 sm:flex"
+              >
+                {searchLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Search className="h-3.5 w-3.5" />
+                )}
+                <span>{searchLoading ? 'Searching…' : 'Search Atlas'}</span>
+              </button>
+
+              {/* Mobile submit */}
+              <button
+                type="submit"
+                disabled={searchLoading}
+                aria-label="Search"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-ink text-white transition hover:bg-brand-ink/85 disabled:opacity-60 sm:hidden"
+              >
+                {searchLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Search className="h-4 w-4" />
+                )}
+              </button>
+
+              {/* Live dropdown */}
+              {liveOpen && searchQuery.trim().length >= 2 && (
+                <div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-brand-ink/10 bg-white p-2 shadow-card-hover">
+                  {liveLoading && !dbMatches.length && !externalSuggestions.length ? (
+                    <div className="flex items-center gap-2.5 px-3 py-4 text-xs font-medium text-brand-muted">
+                      <Loader2 className="h-4 w-4 animate-spin text-brand-orange" />
+                      <span>Searching atlas & worldwide places…</span>
+                    </div>
+                  ) : (
+                    <>
+                      {dbMatches.length > 0 && (
+                        <div className="mb-1">
+                          <p className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-brand-emerald">
+                            <Database className="h-3 w-3" />
+                            Instant from Atlas
+                          </p>
+                          {dbMatches.map((match) => {
+                            const slug = match.name.toLowerCase().replace(/\s+/g, '-');
+                            return (
+                              <Link
+                                key={match.id}
+                                href={`/explore/${slug}`}
+                                onClick={() => setLiveOpen(false)}
+                                className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition hover:bg-brand-bg-soft"
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-brand-ink">{match.name}</p>
+                                  <p className="truncate text-xs text-brand-muted">{match.state} · {match.category}</p>
+                                </div>
+                                <span className="shrink-0 rounded-full bg-brand-emerald/10 px-2.5 py-0.5 text-[10px] font-bold text-brand-emerald">
+                                  Instant
+                                </span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {externalSuggestions.length > 0 && (
+                        <div>
+                          <p className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-brand-accent-hover">
+                            <Globe className="h-3 w-3" />
+                            Generate Live with AI
+                          </p>
+                          {externalSuggestions.map((suggestion) => (
+                            <button
+                              key={`${suggestion.source}-${suggestion.name}`}
+                              type="button"
+                              onClick={() => void executeSearch(suggestion.name, true)}
+                              className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-brand-orange/8"
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-brand-ink">{suggestion.name}</p>
+                                <p className="truncate text-xs text-brand-muted">{suggestion.subtitle}</p>
+                              </div>
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-star/20 px-2.5 py-0.5 text-[10px] font-bold text-brand-ink">
+                                <Sparkles className="h-3 w-3 text-brand-accent-hover" />
+                                AI Guide
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {!liveLoading && dbMatches.length === 0 && externalSuggestions.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => void executeSearch(searchQuery.trim(), true)}
+                          className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-brand-orange/8"
+                        >
+                          <div>
+                            <p className="text-sm font-semibold text-brand-ink">
+                              Generate &ldquo;{searchQuery.trim()}&rdquo; with AI
+                            </p>
+                            <p className="text-xs text-brand-muted">
+                              Not in atlas yet — create a custom guide with real photos
+                            </p>
+                          </div>
+                          <Sparkles className="h-4 w-4 shrink-0 text-brand-orange" />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </form>
 
+          {/* AI generation in-progress banner */}
+          {searchLoading && (
+            <div className="mt-3 flex items-center gap-3 rounded-xl border border-brand-orange/20 bg-brand-orange/8 px-4 py-3 text-xs">
+              <Sparkles className="h-4 w-4 shrink-0 animate-pulse text-brand-accent-hover" />
+              <div>
+                <span className="font-semibold text-brand-accent-hover">
+                  {generatingPlaceName ? `Generating "${generatingPlaceName}"…` : 'Searching…'}
+                </span>
+                <span className="ml-1.5 text-brand-muted">
+                  AI is building a destination guide with real photos and saving it to the atlas.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Error */}
           {searchError && (
             <div
               role="alert"
-              className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+              className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-3.5 py-2.5 text-xs font-medium text-rose-700"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{searchError}</span>
             </div>
           )}
 
+          {/* Source badge */}
           {searchMessage && searchResults.length > 0 && (
-            <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-brand-muted">
-              {searchSource === 'ai' && (
-                <span className="inline-flex items-center gap-1 font-bold text-brand-accent-hover">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  AI generated result:
-                </span>
+            <div
+              className={`mt-3 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                searchSource === 'ai'
+                  ? 'border-brand-orange/25 bg-brand-orange/10 text-brand-accent-hover'
+                  : 'border-brand-emerald/25 bg-brand-emerald/10 text-brand-emerald'
+              }`}
+            >
+              {searchSource === 'ai' ? (
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Database className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span>{searchMessage}</span>
-            </p>
+              <span>{searchSource === 'ai' ? `AI Generated: ${searchMessage}` : searchMessage}</span>
+            </div>
           )}
 
+          {/* Results grid */}
           {searchResults.length > 0 && (
             <div className="mt-6 border-t border-brand-ink/8 pt-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

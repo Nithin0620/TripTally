@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Expense } from "@/types";
 import NeuInput from "@/components/ui/NeuInput";
+import { Search, X, SlidersHorizontal, ArrowUpDown, ChevronDown } from "lucide-react";
 
 interface ExpenseSearchFilterProps {
   expenses: Expense[];
@@ -114,14 +115,16 @@ export default function ExpenseSearchFilter({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search expenses by title, category, or payer..."
+          icon={<Search className="h-4 w-4" />}
           className="pr-10"
         />
         {search && (
           <button
             onClick={() => setSearch("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-light transition-colors hover:text-brand-muted"
+            aria-label="Clear search"
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-brand-light transition-colors hover:bg-brand-bg-soft hover:text-brand-muted"
           >
-            ✕
+            <X className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
@@ -136,7 +139,8 @@ export default function ExpenseSearchFilter({
               : "border border-brand-ink/10 bg-white text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
           }`}
         >
-          🔍 Filters
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Filters
           {activeFilterCount > 0 && (
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-orange text-xs text-white">
               {activeFilterCount}
@@ -144,17 +148,21 @@ export default function ExpenseSearchFilter({
           )}
         </button>
 
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          className="w-full rounded-xl border border-brand-ink/15 bg-white px-3 py-2 text-sm font-medium text-brand-ink outline-none transition-all focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 sm:w-auto"
-        >
-          {SORT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        <div className="relative w-full sm:w-auto">
+          <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-light" />
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="w-full appearance-none rounded-xl border border-brand-ink/15 bg-white py-2 pl-9 pr-9 text-sm font-medium text-brand-ink outline-none transition-all hover:border-brand-ink/25 focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 sm:w-auto"
+          >
+            {SORT_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-light" />
+        </div>
       </div>
 
       {/* Expanded filters */}

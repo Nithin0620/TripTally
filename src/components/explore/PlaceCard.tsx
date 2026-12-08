@@ -47,7 +47,7 @@ export default function PlaceCard({ place, isAI = false }: PlaceCardProps) {
           {isAI && (
             <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-brand-star/95 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-brand-ink shadow-neu-sm backdrop-blur-md">
               <Sparkles className="h-3 w-3" />
-              <span>AI Verified</span>
+              <span>AI Generated</span>
             </div>
           )}
 

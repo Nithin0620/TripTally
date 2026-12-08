@@ -4,7 +4,7 @@ import {
   searchPlacesByQuery,
   type PlaceRankingContext,
 } from '@/lib/places-db';
-import { getUnsplashImagesForPlace } from '@/lib/unsplash';
+import { resolvePlaceImages, resolveSingleImage } from '@/lib/place-images';
 import { Place } from '@/types';
 import { extractedPlaceSchema, type AIToolResult, type ExtractedPlace } from '../schemas';
 import { safeToolError, toolFailure, toolSuccess, withToolCache } from './types';
@@ -41,8 +41,25 @@ function imageAt(images: string[], index: number): string {
 }
 
 export async function enrichPlaceWithImages(place: NewPlace): Promise<NewPlace> {
-  const unsplashImages = await getUnsplashImagesForPlace(place.name, 8);
-  const images = unsplashImages.map((image) => image.imageUrl).filter(Boolean);
+  const resolved = await resolvePlaceImages(place.name, 8);
+  const images = resolved.images.filter(Boolean);
+
+  const [hotelImages, restaurantImages] = await Promise.all([
+    Promise.all(
+      place.hotels.map(async (hotel, index) => {
+        if (hotel.image) return hotel.image;
+        const found = await resolveSingleImage(`${hotel.name} ${place.name} hotel`);
+        return found || imageAt(images, index + 2);
+      })
+    ),
+    Promise.all(
+      place.restaurants.map(async (restaurant, index) => {
+        if (restaurant.image) return restaurant.image;
+        const found = await resolveSingleImage(`${restaurant.name} ${place.name} restaurant`);
+        return found || imageAt(images, index + 4);
+      })
+    ),
+  ]);
 
   return {
     ...place,
@@ -50,11 +67,11 @@ export async function enrichPlaceWithImages(place: NewPlace): Promise<NewPlace> 
     gallery_images: Array.from({ length: 5 }, (_, index) => imageAt(images, index + 1)),
     hotels: place.hotels.map((hotel, index) => ({
       ...hotel,
-      image: hotel.image || imageAt(images, index + 3),
+      image: hotelImages[index] || imageAt(images, index + 2),
     })),
     restaurants: place.restaurants.map((restaurant, index) => ({
       ...restaurant,
-      image: restaurant.image || imageAt(images, index + 6),
+      image: restaurantImages[index] || imageAt(images, index + 4),
     })),
   };
 }

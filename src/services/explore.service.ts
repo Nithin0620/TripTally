@@ -5,6 +5,7 @@
 
 import { Place } from "@/types";
 import { getPlaceByName } from "@/lib/explore-db";
+import { getOrCreatePlaceGuide } from "@/lib/ai/tools/explore";
 
 interface GeneratePlaceResponse {
   place: Place | null;
@@ -31,7 +32,25 @@ export async function getOrGeneratePlace(placeName: string): Promise<GeneratePla
       };
     }
 
-    // If not found, generate from API
+    // If not found, generate directly on server or via API on client
+    if (typeof window === "undefined") {
+      const displayName = slugToPlaceName(placeName);
+      const generated = await getOrCreatePlaceGuide(displayName);
+      if (!generated.data) {
+        return {
+          place: null,
+          cached: false,
+          success: false,
+          error: generated.error || "Failed to generate place data",
+        };
+      }
+      return {
+        place: generated.data,
+        cached: Boolean(generated.cached),
+        success: true,
+      };
+    }
+
     const response = await fetch("/api/explore/generate-place", {
       method: "POST",
       headers: {

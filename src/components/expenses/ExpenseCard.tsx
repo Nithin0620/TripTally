@@ -8,6 +8,8 @@ import ConfirmModal from "@/components/ui/ConfirmModal";
 import NeuCard from "@/components/ui/NeuCard";
 import ReceiptUpload from "@/components/expenses/ReceiptUpload";
 import { convertAmount, DEFAULT_CURRENCY, formatAmount } from "@/utils/currency";
+import { getCategoryMeta } from "@/lib/expenseCategories";
+import { ChevronDown } from "lucide-react";
 
 interface ExpenseCardProps {
   expense: any;
@@ -30,6 +32,7 @@ export default function ExpenseCard({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const currencyCode = expense.currency || baseCurrency || DEFAULT_CURRENCY;
+  const categoryMeta = getCategoryMeta(expense.category);
   const convertedAmount =
     baseCurrency && baseCurrency !== currencyCode
       ? convertAmount(expense.amount, currencyCode, expense.exchange_rate, baseCurrency)
@@ -77,35 +80,52 @@ export default function ExpenseCard({
           className="cursor-pointer p-5 sm:p-6"
           onClick={() => setIsExpanded(!isExpanded)}
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <h3 className="mb-1 break-words text-lg font-bold text-brand-ink sm:text-xl">
-                {expense.title}
-              </h3>
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-muted sm:text-sm">
-                <span className="truncate">
-                  Paid by{" "}
-                  {expense.paidByUser?.name ||
-                    expense.users?.name ||
-                    expense.user?.name ||
-                    "Unknown"}
-                </span>
-                <span className="text-brand-light">•</span>
-                <span>{formatDate(expense.expense_date || expense.created_at)}</span>
-              </p>
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+              style={{ backgroundColor: categoryMeta.tint, color: categoryMeta.color }}
+            >
+              <categoryMeta.Icon className="h-5 w-5" />
             </div>
-            <div className="shrink-0 sm:text-right">
-              <p className="break-words text-2xl font-bold tabular-nums text-brand-orange sm:text-3xl">
-                {formatCurrency(expense.amount)}
-              </p>
-              {convertedAmount !== null && (
-                <p className="mt-0.5 text-xs font-semibold tabular-nums text-brand-muted">
-                  ≈ {formatAmount(convertedAmount, baseCurrency!)}
+
+            <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <h3 className="break-words text-lg font-bold text-brand-ink sm:text-xl">
+                    {expense.title}
+                  </h3>
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                    style={{ backgroundColor: categoryMeta.tint, color: categoryMeta.color }}
+                  >
+                    {categoryMeta.label}
+                  </span>
+                </div>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-muted sm:text-sm">
+                  <span className="truncate">
+                    Paid by{" "}
+                    {expense.paidByUser?.name ||
+                      expense.users?.name ||
+                      expense.user?.name ||
+                      "Unknown"}
+                  </span>
+                  <span className="text-brand-light">•</span>
+                  <span>{formatDate(expense.expense_date || expense.created_at)}</span>
                 </p>
-              )}
-              <p className="mt-1 text-xs capitalize text-brand-muted">
-                {expense.split_type} split
-              </p>
+              </div>
+              <div className="shrink-0 sm:text-right">
+                <p className="break-words text-2xl font-bold tabular-nums text-brand-orange sm:text-3xl">
+                  {formatCurrency(expense.amount)}
+                </p>
+                {convertedAmount !== null && (
+                  <p className="mt-0.5 text-xs font-semibold tabular-nums text-brand-muted">
+                    ≈ {formatAmount(convertedAmount, baseCurrency!)}
+                  </p>
+                )}
+                <p className="mt-1 text-xs capitalize text-brand-muted">
+                  {expense.split_type} split
+                </p>
+              </div>
             </div>
           </div>
 
@@ -124,10 +144,13 @@ export default function ExpenseCard({
             </div>
           </div>
 
-          <div className="mt-4">
-            <p className="text-xs font-semibold text-brand-orange">
-              {isExpanded ? "▼ Show Less" : "▶ View Details"}
-            </p>
+          <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-brand-orange">
+            <span>{isExpanded ? "Hide Details" : "View Details"}</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform duration-300 ${
+                isExpanded ? "rotate-180" : ""
+              }`}
+            />
           </div>
         </div>
 

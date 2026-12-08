@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import MobileMenu from "@/components/MobileMenu";
 import BrandLogo from "@/components/BrandLogo";
 import NotificationCenter from "@/components/notifications/NotificationCenter";
-import { ChevronDown, Globe, LogOut, Menu, User as UserIcon } from "lucide-react";
+import { Globe, LogOut, Menu, User as UserIcon } from "lucide-react";
 
 const navItems = [
   { label: "Explore", href: "/explore" },
@@ -70,20 +70,7 @@ export default function Navbar() {
             <BrandLogo tone={isSolid ? "dark" : "light"} size="md" />
           </Link>
 
-          <span
-            aria-hidden="true"
-            className={`mx-7 hidden h-[42px] w-px lg:block transition-colors duration-500 ${
-              isSolid ? "bg-brand-ink/25" : "bg-white/45"
-            }`}
-          />
 
-          <Link
-            href="/explore"
-            className="hidden items-center gap-1 text-[12.5px] font-medium opacity-85 transition-opacity hover:opacity-100 lg:inline-flex"
-          >
-            <span>Travelers</span>
-            <ChevronDown className="h-3.5 w-3.5" />
-          </Link>
         </div>
 
         {/* Center: Primary Navigation Links */}

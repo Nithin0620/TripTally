@@ -34,26 +34,25 @@ async function applyPlaceRanking(
  */
 export async function getPlacesByCategory(
   category: string,
-  limit: number = 4,
+  limit: number = 6,
   offset: number = 0,
-  rankingContext?: PlaceRankingContext
+  _rankingContext?: PlaceRankingContext
 ): Promise<Place[]> {
   try {
-    const candidateLimit = Math.max(limit * 4, 20);
+    if (limit <= 0) return [];
     const { data, error } = await supabaseAdmin
       .from('places')
       .select('*')
       .eq('category', category)
       .order('created_at', { ascending: false })
-      .range(offset, offset + candidateLimit - 1);
+      .range(offset, offset + limit - 1);
 
     if (error) {
       console.error(`[DB] Error fetching places for ${category}:`, error);
       return [];
     }
 
-    const ranked = await applyPlaceRanking((data as Place[]) || [], rankingContext);
-    return ranked.slice(0, limit);
+    return (data as Place[]) || [];
   } catch (error) {
     console.error(`[DB] Unexpected error fetching places:`, error);
     return [];

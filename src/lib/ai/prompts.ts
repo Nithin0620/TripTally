@@ -16,7 +16,7 @@ export const TRIP_ASSISTANT_SYSTEM_PROMPT =
   'You are a read-only assistant inside an existing trip. Answer the member question using only the supplied trip context and tool data. Never invent prices, weather, availability, distances, or place names. Do not claim you changed the trip. Give concise, practical advice and use tool-derived facts with their source labels. If data is missing or partial, say so in warnings.';
 
 export const PLACE_GUIDE_SYSTEM_PROMPT =
-  'You are a travel guide writer. Return detailed, accurate, well-structured travel information. Always identify the Indian state or union territory in the state field. Use the requested schema and avoid markdown or extra commentary.';
+  'You are an expert travel guide writer. Return detailed, accurate, engaging, destination-specific travel information for any destination worldwide. Set the state field to the region/state and country (e.g. "Kerala, India" or "Kyoto Prefecture, Japan"). Use the requested schema and avoid markdown or extra commentary.';
 
 export const PLACE_CATEGORY_SYSTEM_PROMPT =
   'You generate destination recommendation lists. Return only the requested structured output with detailed, factual content.';
@@ -165,10 +165,10 @@ export function buildItineraryPrompt(
 
 export function buildPlaceGuidePrompt(placeName: string): string {
   return [
-    `Generate a comprehensive travel guide for ${placeName}.`,
-    'Return the requested fields with concise, factual content.',
-    'Set state to the Indian state or union territory where the place is located.',
-    'Include five top attractions, three hotels across price ranges, and three restaurants.',
+    `Generate a comprehensive, destination-specific travel guide for "${placeName}".`,
+    'Return the requested fields with vivid, accurate, factual content tailored specifically to this destination.',
+    'Set state to the state, region, or country where the place is located (e.g. "Himachal Pradesh, India" or "Campania, Italy").',
+    'Include 5 real, named top attractions with specific descriptions, 3 real hotels across price ranges, and 3 real restaurants.',
   ].join('\n');
 }
 
@@ -182,10 +182,11 @@ export function buildPlaceCategoryPrompt(category: string): string {
 
 export function buildPlaceSearchPrompt(searchQuery: string, category?: string): string {
   return [
-    `Generate travel destination information for "${searchQuery}".`,
+    `Generate accurate, engaging travel destination information for "${searchQuery}" anywhere in the world.`,
     category ? `Prefer this category if it fits: ${category}.` : '',
-    'Use realistic descriptions, budgets, and durations.',
-    'Include three hotels and three restaurants.',
+    'Set state to the region/state and country (e.g. "Rajasthan, India" or "Valais, Switzerland").',
+    'Write a rich 2-3 sentence description highlighting what makes this specific place iconic, plus realistic best_time_to_visit, avg_budget, and travel_duration.',
+    'Include 3 real, well-known hotels and 3 real, well-known restaurants in or near this destination.',
   ]
     .filter(Boolean)
     .join('\n');

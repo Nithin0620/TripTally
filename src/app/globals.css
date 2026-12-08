@@ -198,3 +198,21 @@ h1, h2, h3, h4, h5, h6 {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(92, 81, 86, 0.45);
 }
+
+/* Mapbox custom destination markers */
+.triptally-map-marker {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #ff6b35;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(26, 20, 24, 0.35);
+  transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.triptally-map-marker:hover {
+  transform: scale(1.28);
+  background: #e85520;
+  box-shadow: 0 6px 18px rgba(255, 107, 53, 0.5);
+  z-index: 10;
+}

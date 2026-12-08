@@ -20,6 +20,7 @@ import { isAIConfigured } from '../provider';
 import { rankPlaces, type PlaceRankingContext } from '../ranking';
 import type { AIToolResult, GeneratedPlace, PlaceGuide } from '../schemas';
 import { enrichPlaceWithImages } from './places';
+import { resolveSingleImage } from '@/lib/place-images';
 import { safeToolError, toolResult, toolSuccess, withToolCache } from './types';
 
 export async function getExploreData(
@@ -193,6 +194,59 @@ function buildGeneratedPlaceFromGuide(
     hotels: guide.hotels,
     restaurants: guide.restaurants,
   };
+}
+
+export interface PlaceEditorialDetails {
+  history: string;
+  culture: string;
+  topAttractions: Array<{
+    name: string;
+    description: string;
+    image_placeholder: string;
+  }>;
+}
+
+export async function getPlaceEditorialDetails(
+  placeName: string
+): Promise<PlaceEditorialDetails | null> {
+  const normalizedName = normalizePlaceName(placeName);
+  const cached = await withToolCache(
+    'explore.place.editorial',
+    normalizedName,
+    async () => {
+      if (!isAIConfigured()) {
+        return toolSuccess<PlaceEditorialDetails | null>(null, 'ai');
+      }
+
+      const guide = await generatePlaceContent(placeName);
+      if (!guide) {
+        return toolSuccess<PlaceEditorialDetails | null>(null, 'ai');
+      }
+
+      const attractionsWithImages = await Promise.all(
+        (guide.top_attractions || []).slice(0, 5).map(async (attraction) => {
+          const realImg = await resolveSingleImage(`${attraction.name} ${placeName}`);
+          return {
+            name: attraction.name,
+            description: attraction.description,
+            image_placeholder: realImg || '',
+          };
+        })
+      );
+
+      return toolSuccess<PlaceEditorialDetails | null>(
+        {
+          history: guide.history,
+          culture: guide.culture,
+          topAttractions: attractionsWithImages,
+        },
+        'ai'
+      );
+    },
+    86400
+  );
+
+  return cached.data;
 }
 
 export async function getOrCreatePlaceGuide(

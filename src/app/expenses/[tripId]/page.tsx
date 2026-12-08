@@ -192,14 +192,14 @@ export default function ExpensesPage() {
         {/* Left: Expense List / Analytics */}
         <div className={`min-w-0 space-y-4 ${view === "analytics" ? "lg:col-span-3" : "lg:col-span-2"}`}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex w-fit max-w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-brand-ink/10 bg-brand-bg-soft/70 p-1">
+            <div className="inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full border border-brand-ink/10 bg-white/70 p-1 shadow-neu-inset-sm backdrop-blur">
               <button
                 type="button"
                 onClick={() => setView("list")}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   view === "list"
-                    ? "bg-white text-brand-ink shadow-neu-sm"
-                    : "text-brand-muted hover:text-brand-ink"
+                    ? "bg-brand-ink text-white shadow-neu-sm"
+                    : "text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
                 }`}
               >
                 <ListFilter className="h-3.5 w-3.5" />
@@ -208,10 +208,10 @@ export default function ExpensesPage() {
               <button
                 type="button"
                 onClick={() => setView("analytics")}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   view === "analytics"
-                    ? "bg-white text-brand-ink shadow-neu-sm"
-                    : "text-brand-muted hover:text-brand-ink"
+                    ? "bg-brand-ink text-white shadow-neu-sm"
+                    : "text-brand-muted hover:bg-brand-bg-soft hover:text-brand-ink"
                 }`}
               >
                 <BarChart3 className="h-3.5 w-3.5" />
