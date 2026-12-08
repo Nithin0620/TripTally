@@ -1,4 +1,4 @@
 ## Trip Tally
 
-### Launch Happing Soon
+### Launch Happening Soon
 https://trip-tally-seven.vercel.app/
