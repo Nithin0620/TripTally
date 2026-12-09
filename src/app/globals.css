@@ -28,7 +28,6 @@
 
 html {
   background-color: var(--bg-peach);
-  scroll-behavior: smooth;
 }
 
 body {

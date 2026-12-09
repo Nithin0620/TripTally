@@ -23,7 +23,7 @@ interface AuthContextType {
   loginWithGoogle: (token: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
   setUser: (user: User | null) => void;
-  refreshSession: () => Promise<void>;
+  refreshSession: () => Promise<User | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -72,12 +72,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Refresh session (useful after login/register)
-  const refreshSession = async () => {
+  const refreshSession = async (): Promise<User | null> => {
     try {
       const sessionUser = await checkSession();
       setUser(sessionUser);
+      return sessionUser;
     } catch (error) {
       console.error('Session refresh failed:', error);
+      return null;
     }
   };
 
@@ -118,7 +120,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: response.error, code: response.code, hint: response.hint };
     }
 
-    await refreshSession();
+    const sessionUser = await refreshSession();
+    if (!sessionUser) {
+      return {
+        error: 'Signed in with Google, but your session cookie was not saved. Please verify your deployment URL/cookie settings and try again.',
+      };
+    }
+
     return {};
   };
 

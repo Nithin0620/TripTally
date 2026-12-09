@@ -164,6 +164,24 @@ const popularDestinations = [
   "Goa, India"
 ];
 
+function calculateTripDays(start: string, end: string): number | null {
+  if (!start || !end) return null;
+  const startMs = Date.parse(start);
+  const endMs = Date.parse(end);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return null;
+  return Math.min(30, Math.floor((endMs - startMs) / 86_400_000) + 1);
+}
+
+function formatDurationLabel(days: number): string {
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
+function addDaysToIsoDate(isoDate: string, daysToAdd: number): string {
+  const ms = Date.parse(isoDate);
+  if (!Number.isFinite(ms)) return "";
+  return new Date(ms + daysToAdd * 86_400_000).toISOString().slice(0, 10);
+}
+
 export default function AIPlannerPage() {
   const [step, setStep] = useState<Step>("destination");
   const [destination, setDestination] = useState("");
@@ -213,9 +231,24 @@ export default function AIPlannerPage() {
       setCurrency(heroCurrency);
     }
     if (params.get("origin")) setOrigin(params.get("origin") ?? "");
-    if (params.get("startDate")) setStartDate(params.get("startDate") ?? "");
-    if (params.get("endDate")) setEndDate(params.get("endDate") ?? "");
-    if (params.get("numDays")) setNumDays(params.get("numDays") ?? "");
+    const paramStartDate = params.get("startDate") ?? "";
+    const paramEndDate = params.get("endDate") ?? "";
+    const paramNumDays = params.get("numDays") ?? "";
+    if (paramStartDate) setStartDate(paramStartDate);
+    if (paramEndDate) setEndDate(paramEndDate);
+    if (paramNumDays) {
+      setNumDays(paramNumDays);
+      const parsed = Number(paramNumDays);
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 30) {
+        setDuration(formatDurationLabel(parsed));
+      }
+    } else if (paramStartDate && paramEndDate) {
+      const days = calculateTripDays(paramStartDate, paramEndDate);
+      if (days !== null) {
+        setNumDays(String(days));
+        setDuration(formatDurationLabel(days));
+      }
+    }
     if (params.get("adults")) setAdults(params.get("adults") ?? "2");
     if (params.get("interests")) setInterests(params.get("interests") ?? "");
   }, []);
@@ -287,6 +320,47 @@ export default function AIPlannerPage() {
       ? (result.meta.toolSources as Record<string, unknown>)
       : null;
   const dataSources = toolSources ? Object.entries(toolSources) : [];
+
+  const handleStartDateChange = (value: string) => {
+    setStartDate(value);
+    if (!value) return;
+
+    if (endDate) {
+      const days = calculateTripDays(value, endDate);
+      if (days !== null) {
+        setNumDays(String(days));
+        setDuration(formatDurationLabel(days));
+      } else {
+        setEndDate("");
+      }
+    } else if (numDays) {
+      const parsed = Number(numDays);
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 30) {
+        setEndDate(addDaysToIsoDate(value, parsed - 1));
+      }
+    }
+  };
+
+  const handleEndDateChange = (value: string) => {
+    setEndDate(value);
+    if (!value || !startDate) return;
+    const days = calculateTripDays(startDate, value);
+    if (days !== null) {
+      setNumDays(String(days));
+      setDuration(formatDurationLabel(days));
+    }
+  };
+
+  const handleNumDaysChange = (value: string) => {
+    setNumDays(value);
+    const parsed = Number(value);
+    if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 30) {
+      setDuration(formatDurationLabel(parsed));
+      if (startDate) {
+        setEndDate(addDaysToIsoDate(startDate, parsed - 1));
+      }
+    }
+  };
 
   const handleDestinationNext = () => {
     if (destination.trim().length >= 2) {
@@ -696,14 +770,15 @@ export default function AIPlannerPage() {
                     icon={<Calendar className="h-4 w-4" />}
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={(e) => handleStartDateChange(e.target.value)}
                   />
                   <NeuInput
                     label="Return Date"
                     icon={<Calendar className="h-4 w-4" />}
                     type="date"
+                    min={startDate || undefined}
                     value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
+                    onChange={(e) => handleEndDateChange(e.target.value)}
                   />
                   <NeuInput
                     label="Days"
@@ -712,7 +787,7 @@ export default function AIPlannerPage() {
                     min={1}
                     max={30}
                     value={numDays}
-                    onChange={(e) => setNumDays(e.target.value)}
+                    onChange={(e) => handleNumDaysChange(e.target.value)}
                     placeholder="5"
                   />
                 </div>

@@ -15,7 +15,7 @@ class ApiClient {
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+    this.baseUrl = process.env.PUBLIC_API_URL || '';
   }
 
   private buildUrl(endpoint: string): string {
