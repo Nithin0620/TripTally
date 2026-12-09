@@ -6,6 +6,7 @@ import FooterSection from "@/components/FooterSection";
 import AmbientBackground from "@/components/ui/AmbientBackground";
 import CustomCursor from "@/components/ui/CustomCursor";
 import PageTransitionLoader from "@/components/ui/PageTransitionLoader";
+import SmoothScroll from "@/components/ui/SmoothScroll";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://triptally.app";
 
@@ -50,6 +51,7 @@ export default function RootLayout({
     <html lang="en">
       <head />
       <body className="font-sans antialiased text-brand-ink">
+        <SmoothScroll />
         <CustomCursor />
         <AmbientBackground />
         <AuthProvider>

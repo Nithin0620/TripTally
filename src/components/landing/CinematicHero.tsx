@@ -660,7 +660,7 @@ export default function CinematicHero() {
 
           {/* Calendar Popover */}
           {openPopover === "calendar" && (
-            <div className="absolute left-1/2 top-[calc(100%+12px)] z-30 w-[300px] -translate-x-1/2 rounded-[18px] bg-white p-4 shadow-warm-bar border border-brand-ink/8 animate-[fadeIn_0.2s_ease-out]">
+            <div className="absolute left-1/2 bottom-[calc(100%+12px)] z-30 w-[300px] -translate-x-1/2 rounded-[18px] bg-white p-4 shadow-warm-bar border border-brand-ink/8 animate-[fadeIn_0.2s_ease-out]">
               <div className="mb-3 flex items-center justify-between">
                 <button
                   type="button"
@@ -730,7 +730,7 @@ export default function CinematicHero() {
 
           {/* Guests Popover */}
           {openPopover === "guests" && (
-            <div className="absolute right-0 top-[calc(100%+12px)] z-30 w-[280px] rounded-[18px] bg-white p-5 shadow-warm-bar border border-brand-ink/8">
+            <div className="absolute right-0 bottom-[calc(100%+12px)] z-30 w-[280px] rounded-[18px] bg-white p-5 shadow-warm-bar border border-brand-ink/8">
               <div className="flex items-center justify-between py-2 border-b border-brand-ink/8">
                 <div>
                   <p className="text-sm font-semibold text-brand-ink">Adults</p>

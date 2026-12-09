@@ -60,14 +60,16 @@ export function extractTokenFromCookie(cookieHeader?: string): string | null {
  * Secure: Cookie is not accessible via JavaScript (XSS protection)
  */
 export function setAuthCookie(token: string): string {
-  return `auth_token=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=604800`;
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  return `auth_token=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=604800`;
 }
 
 /**
  * Clear auth cookie
  */
 export function clearAuthCookie(): string {
-  return `auth_token=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`;
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  return `auth_token=; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=0`;
 }
 
 /**
